@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀 프로젝트 허브</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout idea: one fixed header with the team name and four tabs; each tab is a single working column of ruled sections, tables over cards. */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --sunken:#eceef3; --line:#dcdfe7;
+  --ink:#171b26; --muted:#5d6577; --accent:#2a4fd0; --accent-ink:#ffffff; --accent-soft:#e6ebfb;
+  --fe:#a8327e; --fe-soft:#f8e4f0; --be:#0d6f6a; --be-soft:#d9f0ee;
+  --good:#1c7c54; --good-soft:#dff3e9; --warn:#a2620a; --warn-soft:#fbeed3; --crit:#b3261e; --crit-soft:#fbe3e1;
+  --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#11141b; --surface:#191d27; --sunken:#212633; --line:#2e3545;
+    --ink:#e8ebf2; --muted:#98a1b5; --accent:#8aa2ff; --accent-ink:#0d1330; --accent-soft:#232c4d;
+    --fe:#f08cc8; --fe-soft:#42203a; --be:#5ecfc6; --be-soft:#15393a;
+    --good:#5fd09b; --good-soft:#173527; --warn:#e8b45a; --warn-soft:#3a2d12; --crit:#ff8a80; --crit-soft:#431d1a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11141b; --surface:#191d27; --sunken:#212633; --line:#2e3545;
+  --ink:#e8ebf2; --muted:#98a1b5; --accent:#8aa2ff; --accent-ink:#0d1330; --accent-soft:#232c4d;
+  --fe:#f08cc8; --fe-soft:#42203a; --be:#5ecfc6; --be-soft:#15393a;
+  --good:#5fd09b; --good-soft:#173527; --warn:#e8b45a; --warn-soft:#3a2d12; --crit:#ff8a80; --crit-soft:#431d1a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.25}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+
+header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:16px 0 10px}
+.brand h1{font-size:20px;font-weight:750;letter-spacing:-.01em}
+.brand .sub{color:var(--muted);font-size:14px}
+.brand .flag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px;text-decoration:none}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{padding:9px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+nav.tabs .n{font-family:var(--font-mono);font-size:11px;background:var(--sunken);color:var(--muted);border-radius:99px;padding:0 7px}
+
+main{padding:24px 0 64px;display:flex;flex-direction:column;gap:20px}
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:var(--r);padding:10px 14px;font-size:14px}
+section.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.panel-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:16px;font-weight:700}
+.panel-head .spacer{flex:1}
+.panel-body{padding:18px}
+.empty{padding:28px 18px;color:var(--muted);text-align:left}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:4px 8px;font-size:13px}
+.btn.ghost:hover{color:var(--ink);background:var(--sunken)}
+.btn.armed{background:var(--crit-soft);color:var(--crit)}
+.btn:disabled{opacity:.5;cursor:default}
+a.btn{text-decoration:none;display:inline-block;color:var(--ink)}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;border-radius:99px;padding:2px 9px;white-space:nowrap;background:var(--sunken);color:var(--muted)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.doing{background:var(--accent-soft);color:var(--accent)}
+.pill.done{background:var(--good-soft);color:var(--good)}
+.pill.late{background:var(--crit-soft);color:var(--crit)}
+.pill.hold{background:var(--warn-soft);color:var(--warn)}
+.tag{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 7px;white-space:nowrap}
+
+/* overview */
+.facts{display:grid;grid-template-columns:120px 1fr;gap:10px 16px;margin:0}
+.facts dt{color:var(--muted);font-size:14px}
+.facts dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.glance a{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:4px}
+.glance a:hover{border-color:var(--accent)}
+.glance .k{font-size:13px;color:var(--muted)}
+.glance .v{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.glance .d{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.bar{height:6px;background:var(--sunken);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.members{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.member{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;gap:12px;min-width:0}
+.avatar{flex:none;width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:750}
+.member .info{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.member .name{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.member .duty,.member .contact{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.row-actions{display:flex;gap:2px;flex-wrap:wrap}
+
+/* docs */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.doc{display:flex;gap:14px;align-items:flex-start;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.doc:first-child{border-top:0}
+.ftype{flex:none;width:44px;height:52px;border:1px solid var(--line);border-radius:5px;background:var(--sunken);display:grid;place-items:end center;padding-bottom:6px;font-family:var(--font-mono);font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase}
+.doc .info{flex:1;min-width:200px;display:flex;flex-direction:column;gap:3px}
+.doc .title{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.doc .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.doc .note{font-size:14px;white-space:pre-wrap;max-width:68ch}
+.preview{flex-basis:100%;border:1px solid var(--line);border-radius:6px;background:var(--sunken);overflow:auto;max-height:560px}
+.preview img,.preview video{display:block;max-width:100%}
+.preview pre{margin:0;padding:14px;font-family:var(--font-mono);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* wbs */
+.scroll{overflow-x:auto}
+table.wbs{width:100%;min-width:980px;border-collapse:collapse;font-size:14px}
+table.wbs th{font-size:12px;font-weight:650;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.wbs td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.wbs tr:last-child td{border-bottom:0}
+table.wbs tr.phase td{background:var(--sunken);font-weight:700}
+table.wbs td.code{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+table.wbs td.dates{font-family:var(--font-mono);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.wbs td.name{overflow-wrap:anywhere;min-width:180px}
+table.wbs tr.is-late td.code{box-shadow:inset 3px 0 0 var(--crit)}
+.prog{display:flex;align-items:center;gap:8px;min-width:96px}
+.prog .bar{flex:1}
+.prog span{font-family:var(--font-mono);font-size:12px;width:34px;text-align:right}
+.gantt{position:relative;height:22px;min-width:260px}
+.gantt .track{position:absolute;inset:9px 0 9px 0;background:var(--sunken);border-radius:99px}
+tr.phase .gantt .track{background:var(--line)}
+.gantt .span{position:absolute;top:5px;height:12px;border-radius:3px;background:var(--accent-soft);overflow:hidden;min-width:3px}
+.gantt .span i{display:block;height:100%;background:var(--accent)}
+.gantt .span.done i{background:var(--good)}
+.gantt .span.late{outline:1px solid var(--crit)}
+.gantt .today{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed var(--crit)}
+.gantt-head{position:relative;height:16px;min-width:260px}
+.gantt-head span{position:absolute;font-family:var(--font-mono);font-size:11px;color:var(--muted);transform:translateX(2px);border-left:1px solid var(--line);padding-left:3px;line-height:16px}
+
+/* tasks */
+.board{display:grid;grid-template-columns:repeat(4,minmax(232px,1fr));gap:12px;overflow-x:auto;align-items:start;padding-bottom:4px}
+.col{background:var(--sunken);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.col h3{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;padding:2px 4px}
+.col h3 .n{font-family:var(--font-mono);font-size:11px;color:var(--muted);font-weight:500}
+.col .none{font-size:13px;color:var(--muted);padding:6px 4px}
+.task{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.task.is-late{box-shadow:inset 3px 0 0 var(--crit)}
+.task .open{all:unset;cursor:pointer;font-weight:650;overflow-wrap:anywhere;line-height:1.4}
+.task .open:hover{color:var(--accent)}
+.task .open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.task .line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.task select{border:1px solid var(--line);background:var(--bg);border-radius:5px;padding:2px 4px;font-size:12px;margin-left:auto}
+.part{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap;background:var(--sunken);color:var(--muted)}
+.part.fe{background:var(--fe-soft);color:var(--fe)}
+.part.be{background:var(--be-soft);color:var(--be)}
+.late-txt{color:var(--crit);font-weight:650}
+#tdlg{width:min(680px,calc(100vw - 32px))}
+.tdlg{display:flex;flex-direction:column;max-height:inherit}
+.tdlg-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.tdlg-head h3{padding:0;border:0;font-size:17px;overflow-wrap:anywhere}
+.tdlg-head .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.tdlg-body{padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.tdlg-body .desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.tdlg-body h4{margin:0;font-size:13px;color:var(--muted);font-weight:650}
+.comments{display:flex;flex-direction:column;gap:10px}
+.comment{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.comment.fe{border-left-color:var(--fe)} .comment.be{border-left-color:var(--be)}
+.comment .who{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.comment .who b{color:var(--ink)}
+.comment .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.reply{display:flex;gap:8px;align-items:flex-end;padding:12px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.reply textarea{flex:1;min-width:180px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;resize:vertical;min-height:42px}
+.reply select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 6px}
+
+/* my todo, activity, api, calendar, decisions */
+.me-pick{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:5px 8px;font-size:14px;max-width:180px}
+.group-h{font-size:13px;color:var(--muted);font-weight:650;margin:0 0 4px}
+.todo-list{display:flex;flex-direction:column}
+.todo{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.todo:first-child{border-top:0}
+.todo .t{all:unset;cursor:pointer;font-weight:600;flex:1;min-width:160px;overflow-wrap:anywhere}
+.todo .t:hover{color:var(--accent)}
+.todo .t:focus-visible,.ev:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.todo .due{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.act{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap;align-items:baseline}
+.act:first-child{border-top:0}
+.act .what{flex:1;min-width:180px;overflow-wrap:anywhere}
+.act .when{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.method{font-family:var(--font-mono);font-size:11px;font-weight:500;border-radius:4px;padding:2px 6px;background:var(--sunken);color:var(--muted)}
+.method.GET{color:var(--good)} .method.POST{color:var(--accent)} .method.DELETE{color:var(--crit)} .method.PUT,.method.PATCH{color:var(--warn)}
+td.chk,th.chk{text-align:center}
+td.chk input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+td.chk input:disabled{cursor:default}
+td.path{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
+.sub{font-size:12px;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.cal-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));min-width:740px}
+.cal .dow{font-size:12px;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);font-weight:650}
+.cal .day{min-height:98px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cal .day:nth-child(7n){border-right:0}
+.cal .day.out{background:var(--sunken)}
+.cal .day.out .num{opacity:.5}
+.cal .num{font-family:var(--font-mono);font-size:12px;color:var(--muted);align-self:flex-start;padding:0 6px}
+.cal .day.today .num{background:var(--accent);color:var(--accent-ink);border-radius:99px}
+.ev{all:unset;box-sizing:border-box;font-size:12px;line-height:1.35;border-radius:4px;padding:2px 6px;overflow-wrap:anywhere;background:var(--accent-soft);color:var(--accent);font-weight:600}
+button.ev{cursor:pointer}
+.ev.task{background:var(--line);color:var(--ink)}
+.ev.task.fe{background:var(--fe-soft);color:var(--fe)} .ev.task.be{background:var(--be-soft);color:var(--be)}
+.ev.meet{background:transparent;box-shadow:inset 0 0 0 1px var(--muted);color:var(--ink)}
+.ev.proj{background:var(--crit-soft);color:var(--crit)}
+.ev.off{background:var(--warn-soft);color:var(--warn)}
+.ev.etc{background:transparent;box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+.cal button.num{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--font-mono);font-size:12px;color:var(--muted);align-self:flex-start;padding:0 6px;border-radius:99px}
+.cal button.num:hover{background:var(--line);color:var(--ink)}
+.cal button.num:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.form-foot .left{margin-right:auto}
+.ev.done{text-decoration:line-through;opacity:.6}
+.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dec{display:flex;gap:14px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:baseline}
+.dec:first-child{border-top:0}
+.dec .date{font-family:var(--font-mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.dec .what{flex:1;min-width:200px;font-weight:600;overflow-wrap:anywhere}
+.dec .from{all:unset;cursor:pointer;font-size:13px;color:var(--muted)}
+.dec .from:hover{color:var(--accent)}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.meet-body li{margin-bottom:2px}
+
+/* meetings */
+details.meet{border-top:1px solid var(--line)}
+details.meet:first-child{border-top:0}
+details.meet summary{list-style:none;cursor:pointer;display:flex;gap:14px;align-items:baseline;padding:14px 18px;flex-wrap:wrap}
+details.meet summary::-webkit-details-marker{display:none}
+details.meet summary:hover{background:var(--sunken)}
+details.meet summary .date{font-family:var(--font-mono);font-size:13px;color:var(--muted);white-space:nowrap}
+details.meet summary .title{font-weight:700;flex:1;min-width:160px;overflow-wrap:anywhere}
+details.meet summary .who{font-size:13px;color:var(--muted)}
+details.meet summary::after{content:"펼치기";font-size:12px;color:var(--muted)}
+details.meet[open] summary::after{content:"접기"}
+.meet-body{padding:4px 18px 18px;display:grid;grid-template-columns:110px 1fr;gap:12px 16px}
+.meet-body .lab{font-size:13px;color:var(--muted);padding-top:2px}
+.meet-body .val{white-space:pre-wrap;overflow-wrap:anywhere;max-width:70ch}
+.meet-body ul{margin:0;padding-left:18px}
+.meet-body .acts{grid-column:1/-1;display:flex;gap:4px;justify-content:flex-end}
+
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100% - 32px)}
+dialog::backdrop{background:rgba(10,14,24,.5)}
+dialog form{display:flex;flex-direction:column;max-height:inherit}
+dialog h3{padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px}
+.fields{padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;overflow-y:auto}
+.field{display:flex;flex-direction:column;gap:5px;grid-column:1/-1;min-width:0}
+.field.half{grid-column:auto}
+.field label{font-size:13px;font-weight:650;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+.field textarea{resize:vertical;min-height:84px;line-height:1.5}
+.field .hint{font-size:12px;color:var(--muted)}
+.form-err{color:var(--crit);font-size:13px;padding:0 20px 8px}
+.form-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:calc(100vw - 32px);z-index:20}
+#toast[hidden]{display:none}
+
+@media (max-width:560px){
+  .facts,.meet-body{grid-template-columns:1fr;gap:2px 0}
+  .facts dd,.meet-body .val{margin-bottom:10px}
+  .fields{grid-template-columns:1fr}
+  .field.half{grid-column:1/-1}
+  .wrap{padding:0 16px}
+}
+@media (prefers-reduced-motion:no-preference){ .bar i,.gantt .span i{transition:width .3s} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><a class="flag" id="ro-flag" hidden href="https://github.com/cnsFinalProject/team-hub/tree/main/data" target="_blank" rel="noopener">읽기 전용 · 수정은 GitHub data 폴더에서</a></div>
+    <nav class="tabs" id="tabs" aria-label="섹션"></nav>
+  </div>
+</header>
+<div class="wrap"><main id="main"></main></div>
+<dialog id="tdlg"></dialog>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+const TABS = [["overview", "팀 개요"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"]];
+const DOC_CATS = ["API 명세서", "기능명세서", "수행계획서", "설계 자료", "기타"];
+const PARTS = { fe: "프론트", be: "백엔드", co: "공통" };
+const TSTATUS = { todo: "할 일", doing: "진행 중", review: "확인 요청", done: "완료" };
+const EVTYPES = { off: "휴가", half: "반차", school: "시험·수업", out: "외부 일정", etc: "기타" };
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+const STATUS = { todo: "예정", doing: "진행 중", done: "완료", hold: "보류" };
+const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+  svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", csv: "text/csv", md: "text/markdown", json: "application/json",
+  txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
+
+const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "notes", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
+  docCat: "전체", previewId: null, previewText: {}, openMeet: null };
+let db = null, assets = null, canWrite = true, userApi = null, meId = null;
+
+/* ---------- helpers ---------- */
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => iso(new Date());
+const toDate = s => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? new Date(s + "T00:00:00") : null);
+const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+function fmtDate(s, withDow) { const d = toDate(s); if (!d) return ""; return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()) + (withDow ? " (" + DOW[d.getDay()] + ")" : ""); }
+const shortDate = s => { const d = toDate(s); return d ? pad(d.getMonth() + 1) + "." + pad(d.getDate()) : "—"; };
+const dayDiff = (a, b) => Math.round((toDate(b) - toDate(a)) / 86400000);
+function fmtSize(n) { if (!n) return ""; if (n < 1024) return n + " B"; if (n < 1048576) return (n / 1024).toFixed(0) + " KB"; return (n / 1048576).toFixed(1) + " MB"; }
+const safeUrl = u => (typeof u === "string" && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+function codeCmp(a, b) {
+  const x = String(a.code || "").split("."), y = String(b.code || "").split(".");
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if (x[i] === undefined) return -1; if (y[i] === undefined) return 1;
+    const m = parseFloat(x[i]), n = parseFloat(y[i]);
+    if (!isNaN(m) && !isNaN(n) && m !== n) return m - n;
+    if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  }
+  return 0;
+}
+let toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4500); }
+function errMsg(e) {
+  const c = e && e.code;
+  if (c === "invalid_argument" || c === "not_granted") return "저장하지 못했습니다. 이 페이지를 편집할 권한이 있는지 확인해 주세요.";
+  if (c === "quota_exceeded" || c === "quota_or_state") return "저장 공간이 가득 찼습니다. 오래된 항목이나 파일을 지운 뒤 다시 시도해 주세요.";
+  if (c === "too_large") return "파일이 너무 큽니다. 20MB 이하 파일만 올릴 수 있습니다.";
+  if (c === "unsupported_type") return "이 형식은 올릴 수 없습니다. PDF로 변환하거나 링크로 등록해 주세요.";
+  if (c === "revoked") return "접근 권한이 바뀌었습니다. 페이지를 다시 열어 주세요.";
+  return "일시적인 문제로 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+}
+async function run(fn) { try { await fn(); return true; } catch (e) { toast(errMsg(e)); return false; } }
+function delBtn(fn) {
+  const b = h("button", { class: "btn ghost", type: "button", text: "삭제" });
+  let armed = false, t;
+  b.addEventListener("click", async () => {
+    if (!armed) { armed = true; b.textContent = "정말 삭제"; b.classList.add("armed"); t = setTimeout(() => { armed = false; b.textContent = "삭제"; b.classList.remove("armed"); }, 3000); return; }
+    clearTimeout(t); b.disabled = true; await run(fn);
+  });
+  return b;
+}
+const editable = () => !!db && canWrite;
+try { S.me = localStorage.getItem("hub-me") || ""; } catch (e) {}
+const meMember = () => S.members.find(p => p.id === S.me) || null;
+const memberNames = () => S.members.map(p => p.name).filter(Boolean);
+const docUrl = d => (d.assetId ? encodeURI(d.assetId) : safeUrl(d.link)); // assetId = 레포 안 상대 경로 (files/…)
+function openTask(id) { S.taskOpen = id; renderTaskDlg(); }
+function log(text) {
+  if (!db) return;
+  db.collection("activity").add({ text: String(text).slice(0, 200), by: meId || null, at: Date.now() }).catch(() => {});
+  const old = S.activity.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (old.length > 60) for (const a of old.slice(0, old.length - 50)) db.doc("activity/" + a.id).delete().catch(() => {});
+}
+
+/* ---------- form dialog ---------- */
+function openForm({ title, fields, values = {}, submit = "저장", onSubmit, onDelete }) {
+  const dlg = $("#dlg"); dlg.replaceChildren();
+  const err = h("div", { class: "form-err", role: "alert" });
+  const inputs = {};
+  const body = h("div", { class: "fields" }, fields.map(f => {
+    const id = "f-" + f.name; let input;
+    if (f.type === "textarea") { input = h("textarea", { id, rows: f.rows || 4, placeholder: f.placeholder }); input.value = values[f.name] ?? ""; }
+    else if (f.type === "select") { input = h("select", { id }, f.options.map(o => h("option", { value: o[0], text: o[1] }))); input.value = values[f.name] ?? f.options[0][0]; }
+    else if (f.type === "file") { input = h("input", { id, type: "file" }); }
+    else { input = h("input", { id, type: f.type || "text", placeholder: f.placeholder, min: f.min, max: f.max, step: f.step, list: f.list ? "dl-" + f.name : null }); input.value = values[f.name] ?? ""; }
+    if (f.required) input.required = true;
+    inputs[f.name] = input;
+    return h("div", { class: "field" + (f.half ? " half" : "") }, h("label", { for: id, text: f.label }), input, f.list && h("datalist", { id: "dl-" + f.name }, f.list.map(x => h("option", { value: x }))), f.hint && h("div", { class: "hint", text: f.hint }));
+  }));
+  const save = h("button", { class: "btn primary", type: "submit", text: submit });
+  const form = h("form", { method: "dialog", novalidate: false },
+    h("h3", { text: title }), body, err,
+    h("div", { class: "form-foot" }, onDelete && h("span", { class: "left" }, delBtn(async () => { await onDelete(); dlg.close(); })), h("button", { class: "btn", type: "button", text: "취소", onclick: () => dlg.close() }), save));
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const vals = {};
+    for (const f of fields) { const i = inputs[f.name]; vals[f.name] = f.type === "file" ? (i.files[0] || null) : i.value.trim(); }
+    err.textContent = ""; save.disabled = true; const label = save.textContent; save.textContent = "저장 중…";
+    try { const problem = await onSubmit(vals); if (problem) { err.textContent = problem; } else { dlg.close(); } }
+    catch (e) { err.textContent = errMsg(e); }
+    save.disabled = false; save.textContent = label;
+  });
+  dlg.append(form); dlg.showModal();
+}
+
+/* ---------- derived WBS data ---------- */
+function wbsModel() {
+  const rows = S.wbs.slice().sort(codeCmp), t = today();
+  for (const r of rows) {
+    const pre = String(r.code || "") + ".";
+    r._kids = r.code ? rows.filter(x => x !== r && String(x.code || "").startsWith(pre)) : [];
+  }
+  for (const r of rows) {
+    const leaves = r._kids.filter(k => !k._kids.length);
+    r._phase = r._kids.length > 0;
+    if (r._phase && leaves.length) {
+      r._progress = Math.round(leaves.reduce((s, k) => s + clamp(+k.progress || 0, 0, 100), 0) / leaves.length);
+      const st = leaves.map(k => k.start).filter(toDate).sort(), en = leaves.map(k => k.end).filter(toDate).sort();
+      r._start = toDate(r.start) ? r.start : st[0]; r._end = toDate(r.end) ? r.end : en[en.length - 1];
+      r._status = leaves.every(k => k.status === "done") ? "done" : leaves.some(k => k.status === "doing" || k.status === "done") ? "doing" : "todo";
+    } else { r._progress = clamp(+r.progress || 0, 0, 100); r._start = r.start; r._end = r.end; r._status = STATUS[r.status] ? r.status : "todo"; }
+    r._late = r._status !== "done" && r._status !== "hold" && toDate(r._end) && r._end < t;
+    r._level = String(r.code || "").split(".").length - 1;
+  }
+  const leaves = rows.filter(r => !r._phase);
+  const total = leaves.length ? Math.round(leaves.reduce((s, r) => s + r._progress, 0) / leaves.length) : 0;
+  const starts = rows.map(r => r._start).filter(toDate).sort(), ends = rows.map(r => r._end).filter(toDate).sort();
+  return { rows, leaves, total, done: leaves.filter(r => r._status === "done").length, doing: leaves.filter(r => r._status === "doing").length,
+    late: leaves.filter(r => r._late).length, min: starts[0], max: ends[ends.length - 1] };
+}
+
+/* ---------- views ---------- */
+function panel(title, actions, ...body) {
+  return h("section", { class: "panel" }, h("div", { class: "panel-head" }, h("h2", { text: title }), h("span", { class: "spacer" }), actions), body);
+}
+function loadingOr(key, emptyText) {
+  if (!db) return "이 화면에서는 저장된 내용을 불러올 수 없습니다. Claude에 로그인한 상태로 다시 열어 주세요.";
+  if (!S.loaded[key]) return S.status === "slow" ? "아직 데이터에 연결하지 못했습니다. 계속 시도하고 있습니다." : "불러오는 중…";
+  return emptyText;
+}
+
+function viewOverview() {
+  const o = S.ov || {}, m = wbsModel(), out = [];
+  const latest = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+  let dday = "";
+  if (toDate(o.end)) { const d = dayDiff(today(), o.end); dday = d > 0 ? "마감까지 D-" + d : d === 0 ? "오늘 마감" : "마감 후 " + -d + "일"; }
+  out.push(h("div", { class: "glance" },
+    h("a", { href: "#wbs" }, h("span", { class: "k", text: "WBS 진행률" }), h("span", { class: "v", text: m.total + "%" }),
+      h("div", { class: "bar" }, h("i", { style: "width:" + m.total + "%" })),
+      h("span", { class: "d", text: m.leaves.length ? "작업 " + m.leaves.length + "개 중 " + m.done + "개 완료" + (m.late ? " · 지연 " + m.late + "개" : "") : "등록된 작업 없음" })),
+    h("a", { href: "#wbs" }, h("span", { class: "k", text: "일정" }), h("span", { class: "v", text: dday || "—" }),
+      h("span", { class: "d", text: toDate(o.start) || toDate(o.end) ? (fmtDate(o.start) || "?") + " ~ " + (fmtDate(o.end) || "?") : "프로젝트 기간을 입력하면 표시됩니다" })),
+    h("a", { href: "#docs" }, h("span", { class: "k", text: "문서" }), h("span", { class: "v", text: S.docs.length + "건" }),
+      h("span", { class: "d", text: DOC_CATS.map(c => [c, S.docs.filter(d => d.category === c).length]).filter(x => x[1]).map(x => x[0] + " " + x[1]).join(" · ") || "등록된 문서 없음" })),
+    h("a", { href: "#meetings" }, h("span", { class: "k", text: "최근 회의" }), h("span", { class: "v", text: latest ? shortDate(latest.date) : "—" }),
+      h("span", { class: "d", text: latest ? latest.title || "제목 없음" : "등록된 회의록 없음" }))));
+
+  out.push(myTodoPanel(m));
+
+  const hasOv = o.team || o.project || o.goal || o.description || o.start || o.end;
+  out.push(panel("프로젝트", editable() && h("button", { class: "btn", type: "button", text: hasOv ? "수정" : "작성", onclick: editOverview }),
+    hasOv ? h("div", { class: "panel-body" }, h("dl", { class: "facts" },
+      [["팀", o.team], ["프로젝트", o.project], ["목표", o.goal], ["기간", (toDate(o.start) || toDate(o.end)) ? (fmtDate(o.start) || "?") + " ~ " + (fmtDate(o.end) || "?") : ""], ["소개", o.description]]
+        .filter(x => x[1]).map(x => [h("dt", { text: x[0] }), h("dd", { text: x[1] })])))
+      : h("div", { class: "empty", text: loadingOr("ov", "팀 이름, 프로젝트 목표, 기간을 적어 두면 여기에 표시됩니다.") })));
+
+  out.push(panel("팀원 " + (S.members.length || ""), editable() && h("button", { class: "btn", type: "button", text: "팀원 추가", onclick: () => editMember() }),
+    S.members.length ? h("div", { class: "panel-body" }, h("div", { class: "members" }, S.members.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(p =>
+      h("div", { class: "member" }, h("div", { class: "avatar", text: (p.name || "?").trim().slice(0, 1) }),
+        h("div", { class: "info" }, h("div", { class: "name" }, p.name || "이름 없음", PARTS[p.part] && partTag(p.part), p.role && h("span", { class: "tag", text: p.role })),
+          p.duty && h("div", { class: "duty", text: p.duty }), p.contact && h("div", { class: "contact", text: p.contact }),
+          editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editMember(p) }), delBtn(async () => { await db.doc("members/" + p.id).delete(); log("팀원 삭제: " + (p.name || "")); })))))))
+      : h("div", { class: "empty", text: loadingOr("members", "아직 등록된 팀원이 없습니다.") })));
+
+  const acts = S.activity.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 15);
+  out.push(panel("최근 변경", null, acts.length
+    ? h("div", { class: "panel-body" }, acts.map(a => h("div", { class: "act" }, h("b", { text: (a.by && S.names[a.by]) || "팀원" }), h("span", { class: "what", text: a.text || "" }), h("span", { class: "when", text: a.at ? fmtTime(a.at) : "" }))))
+    : h("div", { class: "empty", text: loadingOr("activity", "누가 무엇을 등록하거나 고쳤는지 여기에 최근 15건이 남습니다.") })));
+  return out;
+}
+function myTodoPanel(m) {
+  const me = meMember();
+  const pick = h("select", { id: "me-pick", class: "me-pick", "aria-label": "본인 선택" }, h("option", { value: "", text: "본인 선택" }), S.members.map(p => h("option", { value: p.id, text: p.name || "이름 없음" })));
+  pick.value = me ? me.id : "";
+  pick.addEventListener("change", () => { S.me = pick.value; try { localStorage.setItem("hub-me", S.me); } catch (e) {} render(); });
+  let body;
+  if (!S.members.length) body = h("div", { class: "empty", text: loadingOr("members", "팀원을 등록하고 본인을 고르면, 맡은 일과 내 파트로 들어온 요청이 여기에 모입니다.") });
+  else if (!me) body = h("div", { class: "empty", text: "오른쪽에서 본인을 고르면 맡은 일과 내 파트로 들어온 요청이 여기에 모입니다. 선택은 이 브라우저에만 기억됩니다." });
+  else {
+    const row = (tag, title, due, late, on) => h("div", { class: "todo" }, tag, h("button", { class: "t", type: "button", text: title || "제목 없음", onclick: on }), toDate(due) && h("span", { class: "due" + (late ? " late-txt" : ""), text: "~" + shortDate(due) + (late ? " 지남" : "") }));
+    const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999");
+    const mine = [
+      ...S.tasks.filter(t => t.status !== "done" && t.assignee && t.assignee === me.name).map(t => ({ due: t.due, el: () => row(h("span", { class: "tag", text: TSTATUS[t.status] || TSTATUS.todo }), t.title, t.due, taskLate(t), () => openTask(t.id)) })),
+      ...m.leaves.filter(r => r._status !== "done" && r.owner && r.owner === me.name).map(r => ({ due: r._end, el: () => row(h("span", { class: "tag", text: "WBS " + (r.code || "") }), r.name, r._end, r._late, () => { location.hash = "wbs"; }) }))
+    ].sort(byDue);
+    const req = PARTS[me.part] ? S.tasks.filter(t => t.status !== "done" && t.to === me.part && t.assignee !== me.name).sort(byDue) : [];
+    body = h("div", { class: "panel-body", style: "display:flex;flex-direction:column;gap:18px" },
+      h("div", null, h("h3", { class: "group-h", text: "내 담당 " + mine.length }),
+        mine.length ? h("div", { class: "todo-list" }, mine.map(x => x.el())) : h("div", { class: "muted", text: "담당자가 " + me.name + "(으)로 지정된 미완료 업무나 WBS 작업이 없습니다." })),
+      h("div", null, h("h3", { class: "group-h", text: (PARTS[me.part] ? PARTS[me.part] + " 파트로" : "내 파트로") + " 온 요청 " + req.length }),
+        !PARTS[me.part] ? h("div", { class: "muted", text: "팀원 정보에서 파트를 지정하면 그 파트로 들어온 요청이 보입니다." })
+          : req.length ? h("div", { class: "todo-list" }, req.map(t => row(partLine(t), t.title, t.due, taskLate(t), () => openTask(t.id)))) : h("div", { class: "muted", text: "처리할 요청이 없습니다." })));
+  }
+  return panel("내 할 일", pick, body);
+}
+function editOverview() {
+  openForm({ title: "프로젝트 정보", values: S.ov || {}, fields: [
+    { name: "team", label: "팀 이름", half: true }, { name: "project", label: "프로젝트명", half: true },
+    { name: "goal", label: "목표 (한 문장)" }, { name: "start", label: "시작일", type: "date", half: true }, { name: "end", label: "마감일", type: "date", half: true },
+    { name: "description", label: "소개", type: "textarea", rows: 5, placeholder: "배경, 범위, 사용 기술, 저장소 주소 등" }],
+    onSubmit: async v => { await db.doc("hub/overview").set({ ...v, updatedAt: Date.now() }); log("프로젝트 정보 수정"); } });
+}
+function editMember(p) {
+  openForm({ title: p ? "팀원 수정" : "팀원 추가", values: p || { part: "fe" }, fields: [
+    { name: "name", label: "이름", required: true, half: true }, { name: "part", label: "파트", type: "select", half: true, options: Object.entries(PARTS) },
+    { name: "role", label: "역할", placeholder: "예: 팀장, PM" },
+    { name: "duty", label: "담당 업무", placeholder: "예: 인증 API, DB 설계" }, { name: "contact", label: "연락처", placeholder: "이메일 또는 메신저 아이디" }],
+    onSubmit: async v => { if (p) await db.doc("members/" + p.id).set({ ...v, createdAt: p.createdAt || Date.now() }); else await db.collection("members").add({ ...v, createdAt: Date.now() }); log((p ? "팀원 수정: " : "팀원 추가: ") + v.name); } });
+}
+
+function extOf(name) { const m = /\.([a-z0-9]+)$/i.exec(name || ""); return m ? m[1].toLowerCase() : ""; }
+function viewDocs() {
+  const cats = ["전체", ...DOC_CATS];
+  const list = S.docs.filter(d => S.docCat === "전체" || d.category === S.docCat).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const head = h("div", { class: "chips", role: "group", "aria-label": "분류" }, cats.map(c => {
+    const n = c === "전체" ? S.docs.length : S.docs.filter(d => d.category === c).length;
+    return h("button", { class: "chip", type: "button", "aria-pressed": String(S.docCat === c), text: c + (n ? " " + n : ""), onclick: () => { S.docCat = c; render(); } });
+  }));
+  const rows = list.map(d => {
+    const url = docUrl(d);
+    const ct = d.contentType || "", canPreview = d.assetId && (/^image\/|^video\//.test(ct) || /^text\/|json$/.test(ct));
+    const open = S.previewId === d.id;
+    let pv = null;
+    if (open && canPreview) {
+      if (ct.startsWith("image/")) pv = h("div", { class: "preview" }, h("img", { src: url, alt: d.title || "" }));
+      else if (ct.startsWith("video/")) pv = h("div", { class: "preview" }, h("video", { src: url, controls: true }));
+      else pv = h("div", { class: "preview" }, h("pre", { text: S.previewText[d.id] ?? "불러오는 중…" }));
+    }
+    return h("div", { class: "doc" },
+      h("div", { class: "ftype", text: d.assetId ? (extOf(d.fileName) || "file").slice(0, 4) : "link" }),
+      h("div", { class: "info" },
+        h("div", { class: "title" }, d.title || d.fileName || "제목 없음", h("span", { class: "tag", text: d.category || "기타" })),
+        h("div", { class: "meta", text: [d.assetId ? d.fileName : "외부 링크", fmtSize(d.size), d.createdAt && fmtDate(iso(new Date(d.createdAt))) + " 등록"].filter(Boolean).join(" · ") }),
+        d.note && h("div", { class: "note", text: d.note })),
+      h("div", { class: "row-actions" },
+        canPreview && h("button", { class: "btn", type: "button", text: open ? "미리보기 닫기" : "미리보기", onclick: () => togglePreview(d, url) }),
+        url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: d.assetId ? "새 탭에서 열기" : "링크 열기" }),
+        editable() && delBtn(async () => { await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || "")); if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} } })),
+      pv);
+  });
+  return [panel("문서", [editable() && h("button", { class: "btn primary", type: "button", text: "문서 등록", onclick: addDoc })],
+    h("div", { class: "panel-body", style: "border-bottom:1px solid var(--line)" }, head),
+    rows.length ? h("div", null, rows) : h("div", { class: "empty", text: loadingOr("docs", S.docCat === "전체" ? "API 명세서, 기능명세서, 수행계획서 같은 문서를 등록하면 여기에 모입니다." : "이 분류에 등록된 문서가 없습니다.") }))];
+}
+async function togglePreview(d, url) {
+  if (S.previewId === d.id) { S.previewId = null; render(); return; }
+  S.previewId = d.id; render();
+  if (/^text\/|json$/.test(d.contentType || "") && S.previewText[d.id] === undefined) {
+    try {
+      const r = await fetch(url); if (!r.ok) throw 0; let t = await r.text();
+      if (/json$/.test(d.contentType)) { try { t = JSON.stringify(JSON.parse(t), null, 2); } catch (e) {} }
+      S.previewText[d.id] = t.length > 200000 ? t.slice(0, 200000) + "\n\n… (이후 생략, 새 탭에서 전체 보기)" : t;
+    } catch (e) { S.previewText[d.id] = "파일을 불러오지 못했습니다. 새 탭에서 열어 보세요."; }
+    render();
+  }
+}
+function addDoc() {
+  const fields = [];
+  if (assets) fields.push({ name: "file", label: "파일", type: "file", hint: "PDF, 이미지, Markdown, 텍스트, JSON, YAML, CSV, 동영상 · 20MB 이하. Word·Excel·한글 파일은 PDF로 변환하거나 아래 링크로 등록하세요." });
+  fields.push({ name: "link", label: assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: assets ? "구글 드라이브, 노션, GitHub 등 외부 문서 주소" : "이 계정으로는 파일을 올릴 수 없어 링크만 등록할 수 있습니다. 파일 업로드는 편집자 권한이 필요합니다." });
+  fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "분류", type: "select", half: true, options: DOC_CATS.map(c => [c, c]) }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
+  openForm({ title: "문서 등록", submit: "등록", fields, values: { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
+    onSubmit: async v => {
+      const row = { title: v.title, category: v.category, note: v.note, createdAt: Date.now() };
+      if (v.file) {
+        const type = EXT[extOf(v.file.name)];
+        if (!type) return "." + (extOf(v.file.name) || "?") + " 파일은 올릴 수 없습니다. PDF로 변환하거나 링크로 등록해 주세요.";
+        if (v.file.size > 20 * 1048576) return "파일이 20MB를 넘습니다.";
+        const up = await assets.upload(v.file, { type });
+        Object.assign(row, { assetId: up.id, fileName: v.file.name, size: up.sizeBytes, contentType: up.contentType, title: v.title || v.file.name });
+      } else if (v.link) {
+        const u = safeUrl(v.link); if (!u) return "링크는 https:// 로 시작해야 합니다.";
+        row.link = u; if (!row.title) row.title = u.replace(/^https:\/\//, "").slice(0, 60);
+      } else return assets ? "파일을 고르거나 링크를 입력해 주세요." : "링크를 입력해 주세요.";
+      await db.collection("docs").add(row); log("문서 등록: " + row.title);
+    } });
+}
+
+function viewWbs() {
+  const m = wbsModel(), t = today();
+  const min = m.min, max = m.max, span = min && max ? dayDiff(min, max) + 1 : 0;
+  const pct = d => clamp(dayDiff(min, d) / span * 100, 0, 100);
+  const ticks = [];
+  if (span) { const c = toDate(min); c.setDate(1); if (iso(c) < min) c.setMonth(c.getMonth() + 1); while (iso(c) <= max) { ticks.push([pct(iso(c)), (c.getMonth() + 1) + "월"]); c.setMonth(c.getMonth() + 1); } if (!ticks.length || ticks[0][0] > 12) ticks.unshift([0, shortDate(min)]); }
+  const rows = m.rows.map(r => {
+    const st = r._late ? "late" : r._status;
+    let g = null;
+    if (span && toDate(r._start) && toDate(r._end) && r._start <= r._end) {
+      const l = pct(r._start), w = Math.max(dayDiff(r._start, r._end) + 1, 1) / span * 100;
+      g = h("div", { class: "span " + st, style: "left:" + l + "%;width:" + Math.min(w, 100 - l) + "%", title: fmtDate(r._start) + " ~ " + fmtDate(r._end) }, h("i", { style: "width:" + r._progress + "%" }));
+    }
+    return h("tr", { class: (r._phase ? "phase " : "") + (r._late ? "is-late" : "") },
+      h("td", { class: "code", text: r.code || "" }),
+      h("td", { class: "name", style: "padding-left:" + (10 + r._level * 16) + "px" }, r.name || "이름 없음",
+        (() => { const lt = S.tasks.filter(t => t.wbsId === r.id); return lt.length ? [" ", h("span", { class: "tag", text: "업무 " + lt.filter(t => t.status === "done").length + "/" + lt.length })] : null; })()),
+      h("td", { text: r.owner || "" }),
+      h("td", { class: "dates", text: toDate(r._start) || toDate(r._end) ? shortDate(r._start) + " ~ " + shortDate(r._end) : "" }),
+      h("td", null, h("div", { class: "prog" }, h("div", { class: "bar" }, h("i", { style: "width:" + r._progress + "%" })), h("span", { text: r._progress + "%" }))),
+      h("td", null, h("span", { class: "pill " + st, text: r._late ? "지연" : STATUS[r._status] })),
+      h("td", null, h("div", { class: "gantt" }, h("div", { class: "track" }), g, span && t >= min && t <= max && h("div", { class: "today", style: "left:" + pct(t) + "%", title: "오늘" }))),
+      h("td", null, editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editTask(r) }), delBtn(async () => { await db.doc("wbs/" + r.id).delete(); log("WBS 삭제: " + (r.name || "")); }))));
+  });
+  const glance = h("div", { class: "glance" },
+    h("a", { href: "#wbs" }, h("span", { class: "k", text: "전체 진행률" }), h("span", { class: "v", text: m.total + "%" }), h("div", { class: "bar" }, h("i", { style: "width:" + m.total + "%" }))),
+    h("a", { href: "#wbs" }, h("span", { class: "k", text: "완료" }), h("span", { class: "v", text: m.done + " / " + m.leaves.length }), h("span", { class: "d", text: "하위 작업 기준" })),
+    h("a", { href: "#wbs" }, h("span", { class: "k", text: "진행 중" }), h("span", { class: "v", text: m.doing })),
+    h("a", { href: "#wbs" }, h("span", { class: "k", text: "지연" }), h("span", { class: "v", style: m.late ? "color:var(--crit)" : "", text: m.late }), h("span", { class: "d", text: "종료일이 지났는데 완료되지 않은 작업" })));
+  return [glance, panel("작업 분해 구조", editable() && h("button", { class: "btn primary", type: "button", text: "작업 추가", onclick: () => editTask() }),
+    rows.length ? h("div", { class: "scroll" }, h("table", { class: "wbs" },
+      h("thead", null, h("tr", null, ["코드", "작업", "담당", "기간", "진행", "상태"].map(x => h("th", { text: x })),
+        h("th", null, h("div", { class: "gantt-head" }, ticks.map(k => h("span", { style: "left:" + k[0] + "%", text: k[1] })))), h("th", null))),
+      h("tbody", null, rows)))
+      : h("div", { class: "empty", text: loadingOr("wbs", "작업을 추가하면 표와 일정 막대가 만들어집니다. 코드를 1, 1.1, 1.2처럼 적으면 단계별로 묶입니다.") }))];
+}
+function editTask(r) {
+  openForm({ title: r ? "작업 수정" : "작업 추가", values: r ? { ...r, progress: r.progress ?? 0 } : { status: "todo", progress: 0 }, fields: [
+    { name: "code", label: "코드", required: true, half: true, placeholder: "예: 2.1", hint: "1 아래에 1.1, 1.2를 두면 1의 진행률과 기간은 자동 계산됩니다." },
+    { name: "owner", label: "담당", half: true, list: memberNames() }, { name: "name", label: "작업명", required: true },
+    { name: "start", label: "시작일", type: "date", half: true }, { name: "end", label: "종료일", type: "date", half: true },
+    { name: "progress", label: "진행률 (%)", type: "number", min: 0, max: 100, step: 5, half: true },
+    { name: "status", label: "상태", type: "select", half: true, options: Object.entries(STATUS) }],
+    onSubmit: async v => {
+      if (v.start && v.end && v.start > v.end) return "종료일이 시작일보다 빠릅니다.";
+      const row = { ...v, progress: clamp(parseInt(v.progress, 10) || 0, 0, 100) };
+      if (row.status === "done") row.progress = 100;
+      if (r) await db.doc("wbs/" + r.id).set(row); else await db.collection("wbs").add(row);
+      log((r ? "WBS 수정: " : "WBS 추가: ") + row.code + " " + row.name);
+    } });
+}
+
+function fmtTime(ms) { const d = new Date(ms); return pad(d.getMonth() + 1) + "." + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+const partTag = p => h("span", { class: "part " + (PARTS[p] ? p : "co"), text: PARTS[p] || PARTS.co });
+function partLine(t) { return t.to && PARTS[t.to] && t.to !== t.part ? [partTag(t.part), "→", partTag(t.to)] : [partTag(t.part)]; }
+const taskLate = t => t.status !== "done" && toDate(t.due) && t.due < today();
+function setTaskStatus(t, st) { return run(async () => { await db.doc("tasks/" + t.id).update({ status: st, updatedAt: Date.now() }); log("업무 " + TSTATUS[st] + ": " + (t.title || "")); }); }
+function viewTasks() {
+  const f = S.taskPart;
+  const list = S.tasks.filter(t => f === "all" || t.part === f || t.to === f);
+  const cnt = {}; for (const c of S.comments) cnt[c.taskId] = (cnt[c.taskId] || 0) + 1;
+  const chips = h("div", { class: "chips", role: "group", "aria-label": "파트" }, [["all", "전체"], ...Object.entries(PARTS)].map(([k, label]) =>
+    h("button", { class: "chip", type: "button", "aria-pressed": String(f === k), text: label, onclick: () => { S.taskPart = k; render(); } })));
+  const cols = Object.entries(TSTATUS).map(([st, label]) => {
+    const items = list.filter(t => (TSTATUS[t.status] ? t.status : "todo") === st)
+      .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || (a.createdAt || 0) - (b.createdAt || 0));
+    return h("div", { class: "col" }, h("h3", null, label, h("span", { class: "n", text: items.length })),
+      items.length ? items.map(t => h("div", { class: "task" + (taskLate(t) ? " is-late" : "") },
+        h("div", { class: "line" }, partLine(t)),
+        h("button", { class: "open", type: "button", text: t.title || "제목 없음", onclick: () => { S.taskOpen = t.id; renderTaskDlg(); } }),
+        h("div", { class: "line" }, t.assignee && h("span", { text: t.assignee }),
+          toDate(t.due) && h("span", { class: "mono" + (taskLate(t) ? " late-txt" : ""), text: "~" + shortDate(t.due) }),
+          h("span", { text: "댓글 " + (cnt[t.id] || 0) }),
+          editable() && (() => { const s = h("select", { "aria-label": "상태 변경" }, Object.entries(TSTATUS).map(o => h("option", { value: o[0], text: o[1] }))); s.value = st; s.addEventListener("change", () => setTaskStatus(t, s.value)); return s; })())))
+        : h("div", { class: "none", text: "없음" }));
+  });
+  return [panel("업무", editable() && h("button", { class: "btn primary", type: "button", text: "업무 등록", onclick: () => editWork() }),
+    h("div", { class: "panel-body", style: "display:flex;flex-direction:column;gap:14px" }, chips,
+      S.tasks.length ? h("div", { class: "board" }, cols)
+        : h("div", { class: "muted", text: loadingOr("tasks", "프론트와 백엔드가 서로 요청하거나 진행 상황을 공유할 업무를 등록하세요. 업무마다 댓글로 이야기를 이어 갈 수 있습니다.") })))];
+}
+function editWork(t, preset) {
+  const me = meMember();
+  openForm({ title: t ? "업무 수정" : "업무 등록", values: t || { part: (me && PARTS[me.part] && me.part) || "fe", to: "", status: "todo", ...(preset || {}) }, fields: [
+    { name: "title", label: "제목", required: true, placeholder: "예: 로그인 응답에 닉네임 필드 추가" },
+    { name: "part", label: "담당 파트", type: "select", half: true, options: Object.entries(PARTS) },
+    { name: "to", label: "요청 대상", type: "select", half: true, options: [["", "없음"], ["fe", "프론트에 요청"], ["be", "백엔드에 요청"]] },
+    { name: "assignee", label: "담당자", half: true, list: memberNames() }, { name: "due", label: "기한", type: "date", half: true },
+    { name: "status", label: "상태", type: "select", half: true, options: Object.entries(TSTATUS) },
+    { name: "ref", label: "관련 API · 화면", half: true, placeholder: "예: POST /auth/login" },
+    { name: "docId", label: "관련 문서", type: "select", half: true, options: [["", "없음"], ...S.docs.map(d => [d.id, d.title || d.fileName || "제목 없음"])] },
+    { name: "wbsId", label: "WBS 작업", type: "select", half: true, options: [["", "없음"], ...S.wbs.slice().sort(codeCmp).map(r => [r.id, (r.code || "") + " " + (r.name || "")])] },
+    { name: "desc", label: "설명", type: "textarea", rows: 5, placeholder: "필요한 것, 요청·응답 형식, 참고 사항" }],
+    onSubmit: async v => {
+      if (t) { const { id, ...rest } = t; await db.doc("tasks/" + id).set({ ...rest, ...v, createdAt: t.createdAt || Date.now(), updatedAt: Date.now() }); }
+      else await db.collection("tasks").add({ ...(preset || {}), ...v, createdAt: Date.now(), updatedAt: Date.now() });
+      log((t ? "업무 수정: " : "업무 등록: ") + v.title);
+    } });
+}
+let dlgTaskId = null;
+function renderTaskDlg() {
+  const dlg = $("#tdlg");
+  const t = S.taskOpen && S.tasks.find(x => x.id === S.taskOpen);
+  if (!t) { S.taskOpen = null; dlgTaskId = null; if (dlg.open) dlg.close(); return; }
+  const oldTa = $("#c-text"), oldSel = $("#c-part"), oldBody = $(".tdlg-body", dlg), same = dlgTaskId === t.id;
+  const draft = same && oldTa ? oldTa.value : "", focused = same && oldTa && document.activeElement === oldTa, sc = same && oldBody ? oldBody.scrollTop : 0;
+  let myPart = same && oldSel ? oldSel.value : null;
+  if (!myPart) { try { myPart = localStorage.getItem("hub-part"); } catch (e) {} }
+  if (!myPart && meMember()) myPart = meMember().part;
+  const ldoc = t.docId && S.docs.find(d => d.id === t.docId), lwbs = t.wbsId && S.wbs.find(r => r.id === t.wbsId);
+  dlgTaskId = t.id;
+  const cs = S.comments.filter(c => c.taskId === t.id).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const st = TSTATUS[t.status] ? t.status : "todo";
+  const sel = h("select", { id: "t-status", "aria-label": "상태" }, Object.entries(TSTATUS).map(o => h("option", { value: o[0], text: o[1] })));
+  sel.value = st; sel.addEventListener("change", () => setTaskStatus(t, sel.value));
+  const ta = h("textarea", { id: "c-text", rows: 2, placeholder: "댓글 쓰기 (Ctrl+Enter로 등록)", "aria-label": "댓글" }); ta.value = draft;
+  const psel = h("select", { id: "c-part", "aria-label": "내 파트" }, Object.entries(PARTS).map(o => h("option", { value: o[0], text: o[1] })));
+  psel.value = PARTS[myPart] ? myPart : "fe";
+  psel.addEventListener("change", () => { try { localStorage.setItem("hub-part", psel.value); } catch (e) {} });
+  const send = h("button", { class: "btn primary", type: "button", text: "등록" });
+  const post = async () => {
+    const text = ta.value.trim(); if (!text) return;
+    send.disabled = true;
+    const ok = await run(() => db.collection("taskComments").add({ taskId: t.id, text, part: psel.value, by: meId || null, at: Date.now() }));
+    if (ok) { log("댓글: " + (t.title || "")); const cur = $("#c-text"); if (cur) cur.value = ""; const b = $(".tdlg-body", dlg); if (b) b.scrollTop = b.scrollHeight; }
+    send.disabled = false;
+  };
+  send.addEventListener("click", post);
+  ta.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); post(); } });
+  const body = h("div", { class: "tdlg-body" },
+    t.desc ? h("div", { class: "desc", text: t.desc }) : h("div", { class: "muted", text: "설명이 없습니다." }),
+    (ldoc || lwbs) && h("div", { class: "links" },
+      ldoc && docUrl(ldoc) && h("a", { class: "btn", href: docUrl(ldoc), target: "_blank", rel: "noopener", text: "문서 · " + (ldoc.title || ldoc.fileName || "") }),
+      lwbs && h("a", { class: "btn", href: "#wbs", text: "WBS " + (lwbs.code || "") + " " + (lwbs.name || ""), onclick: () => dlg.close() })),
+    h("h4", { text: "댓글 " + cs.length }),
+    cs.length ? h("div", { class: "comments" }, cs.map(c => h("div", { class: "comment " + (PARTS[c.part] ? c.part : "") },
+      h("div", { class: "who" }, h("b", { text: c.name || (c.by && S.names[c.by]) || "팀원" }), PARTS[c.part] && partTag(c.part), h("span", { class: "mono", text: c.at ? fmtTime(c.at) : "" }),
+        editable() && c.by && c.by === meId && delBtn(() => db.doc("taskComments/" + c.id).delete())),
+      h("div", { class: "txt", text: c.text || "" }))))
+      : h("div", { class: "muted", text: "아직 댓글이 없습니다. 질문이나 진행 상황을 남겨 보세요." }));
+  dlg.replaceChildren(h("div", { class: "tdlg" },
+    h("div", { class: "tdlg-head" },
+      h("div", { class: "line" }, partLine(t), h("span", { class: "spacer", style: "flex:1" }), h("button", { class: "btn ghost", type: "button", text: "닫기", onclick: () => dlg.close() })),
+      h("h3", { text: t.title || "제목 없음" }),
+      h("div", { class: "line" }, editable() ? sel : h("span", { class: "tag", text: TSTATUS[st] }),
+        t.assignee && h("span", { text: "담당 " + t.assignee }),
+        toDate(t.due) && h("span", { class: taskLate(t) ? "late-txt" : "", text: "기한 " + fmtDate(t.due, true) + (taskLate(t) ? " · 지남" : "") }),
+        t.ref && h("span", { class: "mono", text: t.ref }),
+        h("span", { style: "flex:1" }),
+        editable() && h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => { dlg.close(); editWork(t); } }),
+        editable() && delBtn(async () => { await db.doc("tasks/" + t.id).delete(); log("업무 삭제: " + (t.title || "")); for (const c of cs) { try { await db.doc("taskComments/" + c.id).delete(); } catch (e) {} } }))),
+    body,
+    editable() && h("div", { class: "reply" }, psel, ta, send)));
+  if (!dlg.open) dlg.showModal();
+  $(".tdlg-body", dlg).scrollTop = sc;
+  if (focused) ta.focus();
+}
+$("#tdlg").addEventListener("close", () => { S.taskOpen = null; dlgTaskId = null; });
+async function resolveNames() {
+  if (!userApi) return;
+  const ids = [...new Set([...S.comments, ...S.activity].map(c => c.by).filter(Boolean))];
+  if (!ids.length) return;
+  try { const ps = await userApi.profiles(ids); let changed = false;
+    for (const id of ids) { const n = ps && ps[id] && ps[id].name; if (n && S.names[id] !== n) { S.names[id] = n; changed = true; } }
+    if (changed) render();
+  } catch (e) {}
+}
+
+function apiState(a) { return a.be && a.fe && a.test ? ["done", "사용 가능"] : a.be && a.fe ? ["hold", "테스트 필요"] : a.be ? ["doing", "연동 가능"] : ["", "구현 전"]; }
+function viewApi() {
+  const list = S.apis.slice().sort((a, b) => (a.path || "").localeCompare(b.path || "") || METHODS.indexOf(a.method) - METHODS.indexOf(b.method));
+  const n = list.length, c = k => list.filter(a => a[k]).length;
+  const tile = (k, v, d) => h("a", { href: "#api" }, h("span", { class: "k", text: k }), h("span", { class: "v", text: v }), d && h("span", { class: "d", text: d }));
+  const glance = h("div", { class: "glance" }, tile("백엔드 구현", c("be") + " / " + n), tile("프론트 연동", c("fe") + " / " + n), tile("테스트 완료", c("test") + " / " + n),
+    tile("사용 가능", list.filter(a => a.be && a.fe && a.test).length + " / " + n, "세 단계를 모두 마친 API"));
+  const chk = (a, k, label) => { const cb = h("input", { type: "checkbox", id: "api-" + k + "-" + a.id, "aria-label": label, disabled: !editable() }); cb.checked = !!a[k];
+    cb.addEventListener("change", () => run(async () => { await db.doc("apis/" + a.id).update({ [k]: cb.checked }); log("API " + (a.method || "") + " " + (a.path || "") + ": " + label + (cb.checked ? " 완료" : " 해제")); })); return h("td", { class: "chk" }, cb); };
+  const rows = list.map(a => { const st = apiState(a), d = a.docId && S.docs.find(x => x.id === a.docId);
+    return h("tr", null, h("td", null, h("span", { class: "method " + (METHODS.includes(a.method) ? a.method : ""), text: a.method || "" })),
+      h("td", { class: "path", text: a.path || "" }),
+      h("td", { class: "name" }, a.name || "", a.note && h("div", { class: "sub", text: a.note }), d && docUrl(d) && h("div", { class: "sub" }, h("a", { href: docUrl(d), target: "_blank", rel: "noopener", text: "명세: " + (d.title || d.fileName || "") }))),
+      h("td", { text: a.owner || "" }), chk(a, "be", "백엔드 구현"), chk(a, "fe", "프론트 연동"), chk(a, "test", "테스트"),
+      h("td", null, h("span", { class: "pill " + st[0], text: st[1] })),
+      h("td", null, editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editApi(a) }), delBtn(async () => { await db.doc("apis/" + a.id).delete(); log("API 삭제: " + (a.method || "") + " " + (a.path || "")); }))));
+  });
+  return [glance, panel("API 연동 현황", editable() && h("button", { class: "btn primary", type: "button", text: "API 추가", onclick: () => editApi() }),
+    rows.length ? h("div", { class: "scroll" }, h("table", { class: "wbs" }, h("thead", null, h("tr", null, ["메서드", "경로", "설명", "담당"].map(x => h("th", { text: x })), ["백엔드 구현", "프론트 연동", "테스트"].map(x => h("th", { class: "chk", text: x })), h("th", { text: "상태" }), h("th", null))), h("tbody", null, rows)))
+      : h("div", { class: "empty", text: loadingOr("apis", "엔드포인트를 등록하고 백엔드 구현, 프론트 연동, 테스트를 체크하면 지금 어떤 API를 쓸 수 있는지 한눈에 보입니다.") }))];
+}
+function editApi(a) {
+  openForm({ title: a ? "API 수정" : "API 추가", values: a || { method: "GET" }, fields: [
+    { name: "method", label: "메서드", type: "select", half: true, options: METHODS.map(x => [x, x]) }, { name: "path", label: "경로", required: true, half: true, placeholder: "/auth/login" },
+    { name: "name", label: "설명", placeholder: "예: 이메일 로그인" }, { name: "owner", label: "담당", half: true, list: memberNames() },
+    { name: "docId", label: "명세 문서", type: "select", half: true, options: [["", "없음"], ...S.docs.map(d => [d.id, d.title || d.fileName || "제목 없음"])] },
+    { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "변경 예정, 주의할 점 등" }],
+    onSubmit: async v => {
+      if (a) await db.doc("apis/" + a.id).set({ ...v, be: !!a.be, fe: !!a.fe, test: !!a.test, createdAt: a.createdAt || Date.now() });
+      else await db.collection("apis").add({ ...v, be: false, fe: false, test: false, createdAt: Date.now() });
+      log((a ? "API 수정: " : "API 추가: ") + v.method + " " + v.path);
+    } });
+}
+function viewCalendar() {
+  const { y, m } = S.cal, t0 = today(), ev = {};
+  const add = (d, e) => { if (toDate(d)) (ev[d] = ev[d] || []).push(e); };
+  for (const r of wbsModel().leaves) add(r._end, { cls: "wbs" + (r._status === "done" ? " done" : ""), text: "WBS " + (r.code || "") + " " + (r.name || ""), on: () => { location.hash = "wbs"; } });
+  for (const t of S.tasks) add(t.due, { cls: "task " + (t.part === "fe" || t.part === "be" ? t.part : "") + (t.status === "done" ? " done" : ""), text: t.title || "업무", on: () => openTask(t.id) });
+  for (const mt of S.meetings) add(mt.date, { cls: "meet", text: "회의 · " + (mt.title || ""), on: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); S.meetView = "notes"; location.hash = "meetings"; } });
+  for (const e of S.events) {
+    const who = e.member ? " · " + e.member : "", label = (e.title || EVTYPES[e.type] || "일정") + who;
+    const cls = e.type === "off" || e.type === "half" ? "off" : "etc", on = editable() ? () => editEvent(e) : null;
+    const a = toDate(e.start), b = toDate(e.end) || a; if (!a) continue;
+    for (let d = new Date(a), i = 0; d <= b && i < 62; d.setDate(d.getDate() + 1), i++) add(iso(d), { cls, text: label, on, plain: !on, tip: e.note });
+  }
+  add((S.ov || {}).start, { cls: "proj", text: "프로젝트 시작" }); add((S.ov || {}).end, { cls: "proj", text: "프로젝트 마감" });
+  const first = new Date(y, m, 1), weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7), cells = [];
+  let count = 0;
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(y, m, 1 - first.getDay() + i), k = iso(d), inM = d.getMonth() === m;
+    if (inM) count += (ev[k] || []).length;
+    cells.push(h("div", { class: "day" + (inM ? "" : " out") + (k === t0 ? " today" : "") },
+      editable() ? h("button", { class: "num", type: "button", text: d.getDate(), "aria-label": fmtDate(k) + " 일정 추가", title: "이 날짜에 일정 추가", onclick: () => editEvent(null, k) }) : h("span", { class: "num", text: d.getDate() }),
+      (ev[k] || []).map(e => e.on ? h("button", { class: "ev " + e.cls, type: "button", text: e.text, title: e.tip || null, onclick: e.on }) : h("span", { class: "ev " + e.cls, text: e.text, title: e.tip || null }))));
+  }
+  const move = n => { const d = new Date(y, m + n, 1); S.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); };
+  const now = new Date();
+  return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, h("span", { class: "muted", style: "font-size:13px", text: "일정 " + count + "건" }),
+      h("button", { class: "btn", type: "button", text: "이전 달", onclick: () => move(-1) }),
+      h("button", { class: "btn", type: "button", text: "오늘", onclick: () => { S.cal = { y: now.getFullYear(), m: now.getMonth() }; render(); } }),
+      h("button", { class: "btn", type: "button", text: "다음 달", onclick: () => move(1) }),
+      editable() && h("button", { class: "btn primary", type: "button", text: "일정 추가", onclick: () => editEvent() })),
+    h("div", { class: "panel-body legend", style: "border-bottom:1px solid var(--line)" }, h("span", { class: "ev wbs", text: "WBS 종료일" }), h("span", { class: "ev task fe", text: "프론트 업무 기한" }), h("span", { class: "ev task be", text: "백엔드 업무 기한" }), h("span", { class: "ev task", text: "공통 업무 기한" }), h("span", { class: "ev meet", text: "회의" }), h("span", { class: "ev off", text: "휴가·반차" }), h("span", { class: "ev etc", text: "그 밖의 일정" }), h("span", { class: "ev proj", text: "프로젝트 시작·마감" })),
+    h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
+}
+
+function editEvent(e, date) {
+  openForm({ title: e ? "일정 수정" : "일정 추가", values: e || { type: "off", start: date || today(), end: date || today() }, fields: [
+    { name: "type", label: "종류", type: "select", half: true, options: Object.entries(EVTYPES) }, { name: "member", label: "누구", half: true, list: memberNames(), placeholder: "팀 전체 일정이면 비워 두세요" },
+    { name: "start", label: "시작일", type: "date", required: true, half: true }, { name: "end", label: "종료일", type: "date", half: true, hint: "하루짜리면 비워 두어도 됩니다." },
+    { name: "title", label: "제목", placeholder: "비워 두면 종류 이름으로 표시됩니다" }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "예: 오후 2시 이후 연락 가능" }],
+    onDelete: e ? async () => { await db.doc("events/" + e.id).delete(); log("일정 삭제: " + (e.title || EVTYPES[e.type] || "") + (e.member ? " · " + e.member : "")); } : null,
+    onSubmit: async v => {
+      if (!toDate(v.start)) return "시작일을 입력해 주세요.";
+      if (!v.end) v.end = v.start;
+      if (v.end < v.start) return "종료일이 시작일보다 빠릅니다.";
+      if (dayDiff(v.start, v.end) > 60) return "일정은 최대 60일까지 등록할 수 있습니다.";
+      if (e) await db.doc("events/" + e.id).set({ ...v, createdAt: e.createdAt || Date.now() }); else await db.collection("events").add({ ...v, createdAt: Date.now() });
+      log((e ? "일정 수정: " : "일정 추가: ") + (v.title || EVTYPES[v.type]) + (v.member ? " · " + v.member : "") + " " + shortDate(v.start) + (v.end !== v.start ? "~" + shortDate(v.end) : ""));
+    } });
+}
+
+function viewMeetings() {
+  const list = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+  if (S.openMeet === null && list[0]) S.openMeet = new Set([list[0].id]);
+  const open = S.openMeet || new Set();
+  const lines = s => String(s || "").split("\n").map(x => x.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean);
+  const items = list.map(mt => {
+    const det = h("details", { class: "meet", open: open.has(mt.id) },
+      h("summary", null, h("span", { class: "date", text: fmtDate(mt.date, true) || "날짜 없음" }), h("span", { class: "title", text: mt.title || "제목 없음" }), mt.attendees && h("span", { class: "who", text: mt.attendees })),
+      h("div", { class: "meet-body" },
+        [["안건", mt.agenda], ["내용", mt.body]].filter(x => x[1]).map(x => [h("div", { class: "lab", text: x[0] }), h("div", { class: "val", text: x[1] })]),
+        [["결정 사항", mt.decisions], ["할 일", mt.actions]].filter(x => lines(x[1]).length).map(x => [h("div", { class: "lab", text: x[0] }), h("ul", { class: "val", style: "white-space:normal" }, lines(x[1]).map(l => x[0] !== "할 일" ? h("li", { text: l }) : h("li", null, l, " ",
+          S.tasks.some(t => t.fromMeeting === mt.id && t.fromLine === l) ? h("span", { class: "tag", text: "업무 등록됨" })
+            : editable() && h("button", { class: "btn ghost", type: "button", text: "업무로 등록", onclick: () => editWork(null, { title: l, fromMeeting: mt.id, fromLine: l, desc: "회의록: " + fmtDate(mt.date) + " " + (mt.title || "") }) }))))]),
+        editable() && h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editMeeting(mt) }), delBtn(async () => { await db.doc("meetings/" + mt.id).delete(); log("회의록 삭제: " + (mt.title || "")); }))));
+    det.addEventListener("toggle", () => { det.open ? open.add(mt.id) : open.delete(mt.id); });
+    return det;
+  });
+  const decs = list.flatMap(mt => lines(mt.decisions).map(l => ({ l, mt })));
+  const chips = h("div", { class: "panel-body chips", style: "border-bottom:1px solid var(--line)", role: "group", "aria-label": "보기" }, [["notes", "회의록 " + list.length], ["decisions", "결정 사항 " + decs.length]].map(([k, label]) =>
+    h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetView === k), text: label, onclick: () => { S.meetView = k; render(); } })));
+  const head = editable() && h("button", { class: "btn primary", type: "button", text: "회의록 작성", onclick: () => editMeeting() });
+  if (S.meetView === "decisions") return [panel("회의록", head, chips, decs.length
+    ? h("div", null, decs.map(d => h("div", { class: "dec" }, h("span", { class: "date", text: fmtDate(d.mt.date) || "날짜 없음" }), h("span", { class: "what", text: d.l }),
+        h("button", { class: "from", type: "button", text: d.mt.title || "제목 없음", onclick: () => { open.add(d.mt.id); S.meetView = "notes"; render(); } }))))
+    : h("div", { class: "empty", text: "회의록의 결정 사항 칸에 적은 내용이 날짜순으로 여기에 모입니다." }))];
+  return [panel("회의록", head, chips,
+    items.length ? h("div", null, items) : h("div", { class: "empty", text: loadingOr("meetings", "회의록을 작성하면 최근 날짜 순으로 쌓입니다.") }))];
+}
+function editMeeting(mt) {
+  openForm({ title: mt ? "회의록 수정" : "회의록 작성", values: mt || { date: today() }, fields: [
+    { name: "date", label: "날짜", type: "date", required: true, half: true }, { name: "attendees", label: "참석자", half: true, placeholder: "쉼표로 구분" },
+    { name: "title", label: "제목", required: true }, { name: "agenda", label: "안건", type: "textarea", rows: 2 },
+    { name: "body", label: "내용", type: "textarea", rows: 6 },
+    { name: "decisions", label: "결정 사항", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩" },
+    { name: "actions", label: "할 일", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩 · 예: 로그인 API 초안 작성 (담당자, ~12.12)" }],
+    onSubmit: async v => {
+      log((mt ? "회의록 수정: " : "회의록 작성: ") + v.title);
+      if (mt) await db.doc("meetings/" + mt.id).set({ ...v, createdAt: mt.createdAt || Date.now() });
+      else { const ref = await db.collection("meetings").add({ ...v, createdAt: Date.now() }); (S.openMeet = S.openMeet || new Set()).add(ref.id); }
+    } });
+}
+
+/* ---------- shell ---------- */
+function render() {
+  const o = S.ov || {};
+  $("#team-name").textContent = o.team || "팀 프로젝트 허브";
+  $("#team-sub").textContent = o.project || "";
+  $("#ro-flag").hidden = editable() || !db;
+  const counts = { docs: S.docs.length, wbs: S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length };
+  $("#tabs").replaceChildren(...TABS.map(([id, label]) => h("a", { href: "#" + id, "aria-current": S.tab === id ? "page" : null }, label, counts[id] ? h("span", { class: "n", text: counts[id] }) : null)));
+  const y = window.scrollY;
+  const view = { overview: viewOverview, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings }[S.tab]();
+  const top = [];
+  if (S.status === "nodb") top.push(h("div", { class: "notice", text: "저장된 내용을 불러올 수 없는 화면입니다. Claude에 로그인한 상태로 이 페이지를 열면 팀이 올린 내용이 보입니다." }));
+  if (S.status === "error") top.push(h("div", { class: "notice", text: "데이터를 읽지 못했습니다. " + (S.errMsg || "") }));
+  $("#main").replaceChildren(...top, ...view);
+  window.scrollTo(0, y);
+  if (S.taskOpen) renderTaskDlg();
+}
+function route() { const id = location.hash.slice(1); S.tab = TABS.some(t => t[0] === id) ? id : "overview"; render(); }
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+
+async function init() {
+  route();
+  // GitHub Pages 판: data/*.json을 읽기만 한다. 없는 파일은 빈 값, 깨진 JSON은 파일 이름과 함께 알린다.
+  const loadJson = async (name, empty) => {
+    const r = await fetch("data/" + name + ".json", { cache: "no-cache" });
+    if (r.status === 404) return empty;
+    if (!r.ok) throw new Error("data/" + name + ".json 응답 " + r.status);
+    const t = await r.text();
+    try { return JSON.parse(t); } catch (e) { throw new Error("data/" + name + ".json 형식 오류 (" + e.message + ")"); }
+  };
+  const asDoc = (c, x, i) => {
+    const v = { ...x, id: String(x.id ?? c + "-" + i) };
+    if (x.file) Object.assign(v, { assetId: x.file, fileName: x.fileName || x.file.split("/").pop(), contentType: x.contentType || EXT[extOf(x.file)] || "" });
+    return { id: v.id, data: () => v };
+  };
+  db = {
+    doc: () => ({ onSnapshot: (ok, bad) => loadJson("overview", {}).then(d => ok({ exists: true, data: () => d }), bad) }),
+    collection: c => ({ onSnapshot: (ok, bad) => loadJson(c, []).then(a => {
+      if (!Array.isArray(a)) throw new Error("data/" + c + ".json 은 [ ... ] 배열이어야 합니다.");
+      ok({ docs: a.map((x, i) => asDoc(c, x, i)) });
+    }).catch(bad) }),
+  };
+  canWrite = false;
+  const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
+  const timer = setTimeout(() => { if (S.status === "loading") { S.status = "slow"; render(); } }, 10000);
+  const got = k => { S.loaded[k] = true; if (keys.every(x => S.loaded[x])) { clearTimeout(timer); S.status = "ready"; } render(); };
+  const fail = e => { clearTimeout(timer); S.status = "error"; S.errMsg = [S.errMsg, e && e.message].filter(Boolean).join(" / "); keys.forEach(k => (S.loaded[k] = true)); render(); };
+  db.doc("hub/overview").onSnapshot(s => { S.ov = s.exists ? s.data() : {}; got("ov"); }, fail);
+  for (const [col, key] of [["members", "members"], ["docs", "docs"], ["wbs", "wbs"], ["meetings", "meetings"], ["tasks", "tasks"], ["taskComments", "comments"], ["apis", "apis"], ["activity", "activity"], ["events", "events"]])
+    db.collection(col).onSnapshot(s => { S[key] = s.docs.map(d => ({ id: d.id, ...d.data() })); got(key); if (key === "comments" || key === "activity") resolveNames(); }, fail);
+}
+init();
+</script>
+</body>
+</html>
