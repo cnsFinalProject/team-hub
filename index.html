@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>팀 프로젝트 허브</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-/* NOD 앱 화면시안(화면시안/*.dc.html)의 색·모서리·글꼴에 맞춘다. 앱이 라이트 테마뿐이라 다크 테마는 두지 않는다. */
+/* 바로바로 Figma 목업(NOD 목업) 기준: 올리브·세이지·남색 글자, 볼록한 그림자, Jua 제목. 라이트 테마만 둔다. */
 :root{
-  --bg:#F5F6FA; --surface:#FFFFFF; --sunken:#F0F1F5; --line:#E6E8EF; --field:#D5D8E2;
-  --ink:#14161F; --muted:#5B6070; --faint:#B8BDCB; --accent:#3D4FD6; --accent-deep:#2B3AB0; --accent-ink:#FFFFFF; --accent-soft:#E8EBFC;
-  --fe:#6B3FC7; --fe-soft:#EFE8FB; --be:#A35F06; --be-soft:#FBF1DD;
-  --good:#1F8A4C; --good-soft:#E4F3EA; --warn:#9A3412; --warn-soft:#FDF3EC; --crit:#C2410C; --crit-soft:#FDEBDD;
+  --bg:#F6F7F0; --surface:#FFFFFF; --sunken:#EFF1E7; --line:#E4E7D9; --field:#D9DECB;
+  --ink:#101B38; --muted:#4A4F3E; --faint:#8C9178; --accent:#4E5738; --accent-deep:#3B4224; --accent-ink:#FFFFFF; --accent-soft:#E8EBDA;
+  --fe:#1F3A70; --fe-soft:#E6EEFC; --be:#7A3A0E; --be-soft:#FDEBDD;
+  --good:#4E5738; --good-soft:#E8EBDA; --warn:#B7791F; --warn-soft:#FDF6E3; --crit:#9E2A1F; --crit-soft:#FBE6E1;
   --font-body:"Noto Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --font-display:"Jua","Noto Sans KR",sans-serif;
   --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --r:16px;
+  --r:22px;
+  --lift:0 10px 18px rgba(78,87,56,.15),0 4px 0 #CDD1B8;
+  --lift-sm:0 5px 8px rgba(78,87,56,.15),0 3px 0 #C9CDB4;
+  --gloss:inset 0 2px 0 rgba(255,255,255,.9);
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -259,12 +263,80 @@ dialog h3{padding:20px 20px 12px;font-size:17px}
   .wrap{padding:0 16px}
 }
 @media (prefers-reduced-motion:no-preference){ .bar i,.gantt .span i{transition:width .3s} }
+/* ---- 바로바로 컴포넌트 ---- */
+.brand{padding:14px 0 10px;gap:10px}
+.brand .otter{width:52px;height:auto;margin:-6px -2px -8px 0}
+.brand .logo{display:flex;flex-direction:column;line-height:1;letter-spacing:0;color:var(--accent)}
+.brand .logo b{font-family:var(--font-display);font-weight:400;font-size:26px;letter-spacing:-.5px}
+.brand .logo small{font-size:10px;font-weight:700;letter-spacing:.6px;color:#5B6150;margin-top:3px}
+.brand h1{font-family:var(--font-display);font-weight:400;font-size:20px;margin-left:8px}
+.brand .flag{background:linear-gradient(#F1F3E6,#DCE0C8);color:var(--accent);border-radius:16px;height:40px;box-shadow:var(--gloss),0 6px 10px rgba(78,87,56,.16),0 3px 0 #C9CDB4}
+.brand .flag:hover{background:linear-gradient(#F5F7EB,#E2E6D0)}
+nav.tabs{background:#D9DDC6;border-radius:16px;padding:4px;gap:4px;box-shadow:inset 0 2px 4px rgba(78,87,56,.22);margin-bottom:12px}
+nav.tabs a{background:transparent;border-radius:12px;color:var(--muted);font-weight:700;height:40px}
+nav.tabs a:hover{color:var(--ink);background:rgba(255,255,255,.35)}
+nav.tabs a[aria-current="page"]{background:linear-gradient(#FFFFFF,#F4F4EE);color:var(--ink);font-weight:900;box-shadow:var(--gloss),var(--lift-sm)}
+nav.tabs a[aria-current="page"] .n{background:var(--accent-soft);color:var(--accent)}
+nav.tabs .n{background:rgba(255,255,255,.55);color:var(--muted);font-family:var(--font-body);font-weight:700}
+section.panel{background:linear-gradient(#FFFFFF,#FAFAF5);border-radius:var(--r);box-shadow:var(--gloss),var(--lift)}
+.panel-head{background:linear-gradient(#EEF1E1,#E3E7D2);border-bottom:0;padding:14px 18px}
+.panel-head h2{font-family:var(--font-display);font-weight:400;font-size:21px}
+.notice{background:var(--warn-soft);color:#7A4A0A;border-radius:14px;border:1px solid #F1DFAE}
+.btn{border:0;border-radius:14px;height:42px;font-weight:700;color:var(--accent);background:linear-gradient(#F1F3E6,#DCE0C8);box-shadow:var(--gloss),0 3px 0 #C9CDB4}
+.btn:hover{background:linear-gradient(#F5F7EB,#E2E6D0)}
+.btn:active{transform:translateY(2px);box-shadow:var(--gloss),0 1px 0 #C9CDB4}
+.btn.primary{border:0;background:linear-gradient(#6A7650,#4E5738);color:#FFFFFF;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 6px 10px rgba(53,60,36,.3),0 4px 0 #353C24}
+.btn.primary:hover{background:linear-gradient(#727E57,#535C3C)}
+.btn.ghost{background:transparent;box-shadow:none;color:var(--muted);font-weight:500}
+.btn.ghost:hover{background:var(--sunken);color:var(--ink)}
+.btn.armed{background:var(--crit-soft);color:var(--crit);box-shadow:none}
+a.btn{color:var(--accent)}
+.pill{font-weight:700}
+.pill.doing{background:var(--fe-soft);color:var(--fe)}
+.pill.done{background:var(--good-soft);color:var(--good)}
+.pill.hold{background:var(--warn-soft);color:var(--warn)}
+.tag{background:var(--sunken);color:var(--muted);font-weight:700}
+.glance a{border:0;border-radius:20px;box-shadow:inset 0 2px 0 rgba(255,255,255,.9),0 6px 10px rgba(78,87,56,.12),0 3px 0 #CDD1B8;background:linear-gradient(#FFFFFF,#FAFAF5)}
+.glance a:nth-child(4n+1){background:linear-gradient(#F4F8FF,#E6EEFC);box-shadow:var(--gloss),0 6px 10px rgba(78,87,56,.12),0 3px 0 #BFCDEA}
+.glance a:nth-child(4n+2){background:linear-gradient(#FFF8F2,#FDEBDD);box-shadow:var(--gloss),0 6px 10px rgba(78,87,56,.12),0 3px 0 #EBC6A8}
+.glance a:nth-child(4n+3){background:linear-gradient(#EEF1E1,#DDE2C9);box-shadow:var(--gloss),0 6px 10px rgba(78,87,56,.12),0 3px 0 #C5CAAE}
+.glance a:hover{border:0;transform:translateY(-1px)}
+.glance .k{font-weight:700;color:var(--muted)}
+.glance a:nth-child(4n+1) .k{color:var(--fe)} .glance a:nth-child(4n+2) .k{color:var(--be)}
+.glance .v{font-weight:900;font-size:26px;letter-spacing:-.5px}
+.bar{background:#ECEBE3;box-shadow:inset 0 2px 3px rgba(78,87,56,.2)}
+.bar i{background:linear-gradient(#76805A,#4E5738)}
+.member{background:#F5F6EF;border:1px solid var(--field);border-radius:16px}
+.avatar{background:var(--accent-soft);color:var(--accent);font-family:var(--font-display);font-weight:400;font-size:19px}
+.chip{border:1px solid var(--line);background:var(--sunken);color:var(--muted);font-weight:700}
+.chip[aria-pressed="true"]{border-color:transparent;background:linear-gradient(#FFFFFF,#F4F4EE);color:var(--ink);font-weight:900;box-shadow:var(--gloss),var(--lift-sm)}
+.ftype{background:var(--accent-soft);color:var(--accent);border-radius:12px}
+table.wbs tr.phase td{background:#F5F6EF}
+.gantt .span{background:var(--accent-soft)}
+.gantt .span i{background:linear-gradient(#76805A,#4E5738)}
+.col{background:#EEF1E1;border-radius:18px;box-shadow:inset 0 2px 4px rgba(78,87,56,.12)}
+.col h3{font-family:var(--font-display);font-weight:400;font-size:16px}
+.col .task{border-radius:16px;box-shadow:0 5px 5px rgba(59,74,36,.11),0 3px 0 rgba(59,74,36,.15)}
+.task .open{font-weight:700}
+.cal .dow:first-child{color:var(--crit)}
+.cal .day:nth-child(7n+8) .num{color:var(--crit);font-weight:700}
+.cal .day.today .num{background:var(--accent);color:#FFFFFF}
+.cal .day.out{background:#F5F6EF}
+.ev{border-radius:8px;font-weight:700}
+.ev.proj{background:#FDF1C8;color:#7A5A06}
+.ev.etc{box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);background:transparent}
+dialog{border-radius:24px;box-shadow:0 20px 40px rgba(53,60,36,.25)}
+dialog h3,.tdlg-head h3{font-family:var(--font-display);font-weight:400;font-size:21px}
+.field input,.field select,.field textarea,.reply textarea,.reply select,.me-pick,.task select{border-color:var(--field);border-radius:14px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+:focus-visible{outline-color:var(--accent)}
+#toast{background:var(--accent-deep);border-radius:14px}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><span class="logo" aria-hidden="true">NOD</span><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><button class="flag" id="auth-btn" type="button" hidden></button></div>
+    <div class="brand"><img class="otter" src="assets/otter.png" alt="" width="52" height="50"><span class="logo"><b>바로바로</b><small>BaroBorrow</small></span><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><button class="flag" id="auth-btn" type="button" hidden></button></div>
     <nav class="tabs" id="tabs" aria-label="섹션"></nav>
   </div>
 </header>
