@@ -48,7 +48,7 @@ header.top{background:var(--surface);border-bottom:1px solid var(--line);positio
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:16px 0 10px}
 .brand h1{font-size:20px;font-weight:750;letter-spacing:-.01em}
 .brand .sub{color:var(--muted);font-size:14px}
-.brand .flag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px;text-decoration:none}
+.brand .flag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px;background:none;font:inherit;font-size:12px;cursor:pointer}
 nav.tabs{display:flex;gap:4px;overflow-x:auto}
 nav.tabs a{padding:9px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
 nav.tabs a:hover{color:var(--ink)}
@@ -277,7 +277,7 @@ dialog h3{padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><a class="flag" id="ro-flag" hidden href="https://github.com/cnsFinalProject/team-hub/tree/main/data" target="_blank" rel="noopener">읽기 전용 · 수정은 GitHub data 폴더에서</a></div>
+    <div class="brand"><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><button class="flag" id="auth-btn" type="button" hidden></button></div>
     <nav class="tabs" id="tabs" aria-label="섹션"></nav>
   </div>
 </header>
@@ -286,8 +286,13 @@ dialog h3{padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px}
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
+// Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)의 firebaseConfig. 공개돼도 되는 값이고, 접근 제어는 firestore.rules가 한다.
+const FIREBASE_CONFIG = { apiKey: "AIzaSyDFth-OJYPhIZt2GgpLUWDaSy5GugDabi4", authDomain: "team-hub-4c1aa.firebaseapp.com", projectId: "team-hub-4c1aa", appId: "1:939493443266:web:c53e1cd69a6a93d82f5d5b" };
 const $ = (s, r = document) => r.querySelector(s);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -352,6 +357,7 @@ function errMsg(e) {
   if (c === "quota_exceeded" || c === "quota_or_state") return "저장 공간이 가득 찼습니다. 오래된 항목이나 파일을 지운 뒤 다시 시도해 주세요.";
   if (c === "too_large") return "파일이 너무 큽니다. 20MB 이하 파일만 올릴 수 있습니다.";
   if (c === "unsupported_type") return "이 형식은 올릴 수 없습니다. PDF로 변환하거나 링크로 등록해 주세요.";
+  if (c === "permission-denied") return "권한이 없습니다. 허용된 팀원 계정으로 로그인했는지 확인해 주세요.";
   if (c === "revoked") return "접근 권한이 바뀌었습니다. 페이지를 다시 열어 주세요.";
   return "일시적인 문제로 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 }
@@ -440,7 +446,7 @@ function panel(title, actions, ...body) {
   return h("section", { class: "panel" }, h("div", { class: "panel-head" }, h("h2", { text: title }), h("span", { class: "spacer" }), actions), body);
 }
 function loadingOr(key, emptyText) {
-  if (!db) return "이 화면에서는 저장된 내용을 불러올 수 없습니다. Claude에 로그인한 상태로 다시 열어 주세요.";
+  if (!db) return "로그인하면 보입니다.";
   if (!S.loaded[key]) return S.status === "slow" ? "아직 데이터에 연결하지 못했습니다. 계속 시도하고 있습니다." : "불러오는 중…";
   return emptyText;
 }
@@ -573,7 +579,7 @@ async function togglePreview(d, url) {
 function addDoc() {
   const fields = [];
   if (assets) fields.push({ name: "file", label: "파일", type: "file", hint: "PDF, 이미지, Markdown, 텍스트, JSON, YAML, CSV, 동영상 · 20MB 이하. Word·Excel·한글 파일은 PDF로 변환하거나 아래 링크로 등록하세요." });
-  fields.push({ name: "link", label: assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: assets ? "구글 드라이브, 노션, GitHub 등 외부 문서 주소" : "이 계정으로는 파일을 올릴 수 없어 링크만 등록할 수 있습니다. 파일 업로드는 편집자 권한이 필요합니다." });
+  fields.push({ name: "link", label: assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: assets ? "구글 드라이브, 노션, GitHub 등 외부 문서 주소" : "파일은 구글 드라이브·GitHub 등에 올린 뒤 그 주소를 등록하세요." });
   fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "분류", type: "select", half: true, options: DOC_CATS.map(c => [c, c]) }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
   openForm({ title: "문서 등록", submit: "등록", fields, values: { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
     onSubmit: async v => {
@@ -889,13 +895,13 @@ function render() {
   const o = S.ov || {};
   $("#team-name").textContent = o.team || "팀 프로젝트 허브";
   $("#team-sub").textContent = o.project || "";
-  $("#ro-flag").hidden = editable() || !db;
   const counts = { docs: S.docs.length, wbs: S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length };
   $("#tabs").replaceChildren(...TABS.map(([id, label]) => h("a", { href: "#" + id, "aria-current": S.tab === id ? "page" : null }, label, counts[id] ? h("span", { class: "n", text: counts[id] }) : null)));
   const y = window.scrollY;
   const view = { overview: viewOverview, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings }[S.tab]();
   const top = [];
-  if (S.status === "nodb") top.push(h("div", { class: "notice", text: "저장된 내용을 불러올 수 없는 화면입니다. Claude에 로그인한 상태로 이 페이지를 열면 팀이 올린 내용이 보입니다." }));
+  if (S.status === "nodb") top.push(h("div", { class: "notice", text: "오른쪽 위 「Google로 로그인」을 누르면 팀이 올린 내용이 보입니다. 허용된 팀원 계정만 볼 수 있습니다." }));
+  if (S.status === "nocfg") top.push(h("div", { class: "notice", text: "Firebase 설정이 비어 있거나 SDK를 불러오지 못했습니다. index.html의 FIREBASE_CONFIG를 확인하세요." }));
   if (S.status === "error") top.push(h("div", { class: "notice", text: "데이터를 읽지 못했습니다. " + (S.errMsg || "") }));
   $("#main").replaceChildren(...top, ...view);
   window.scrollTo(0, y);
@@ -906,31 +912,25 @@ window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); })
 
 async function init() {
   route();
-  // GitHub Pages 판: data/*.json을 읽기만 한다. 없는 파일은 빈 값, 깨진 JSON은 파일 이름과 함께 알린다.
-  const loadJson = async (name, empty) => {
-    const r = await fetch("data/" + name + ".json", { cache: "no-cache" });
-    if (r.status === 404) return empty;
-    if (!r.ok) throw new Error("data/" + name + ".json 응답 " + r.status);
-    const t = await r.text();
-    try { return JSON.parse(t); } catch (e) { throw new Error("data/" + name + ".json 형식 오류 (" + e.message + ")"); }
-  };
-  const asDoc = (c, x, i) => {
-    const v = { ...x, id: String(x.id ?? c + "-" + i) };
-    if (x.file) Object.assign(v, { assetId: x.file, fileName: x.fileName || x.file.split("/").pop(), contentType: x.contentType || EXT[extOf(x.file)] || "" });
-    return { id: v.id, data: () => v };
-  };
-  db = {
-    doc: () => ({ onSnapshot: (ok, bad) => loadJson("overview", {}).then(d => ok({ exists: true, data: () => d }), bad) }),
-    collection: c => ({ onSnapshot: (ok, bad) => loadJson(c, []).then(a => {
-      if (!Array.isArray(a)) throw new Error("data/" + c + ".json 은 [ ... ] 배열이어야 합니다.");
-      ok({ docs: a.map((x, i) => asDoc(c, x, i)) });
-    }).catch(bad) }),
-  };
-  canWrite = false;
+  // Firebase 판: 구글 로그인 → Firestore. compat SDK의 doc/collection/onSnapshot 모양이 원래 코드와 같아 그대로 쓴다.
+  if (!window.firebase || FIREBASE_CONFIG.apiKey === "FILL_ME") { S.status = "nocfg"; render(); return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth = firebase.auth();
+  const btn = $("#auth-btn");
+  btn.addEventListener("click", () => auth.currentUser ? auth.signOut().then(() => location.reload())
+    : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => toast("로그인하지 못했습니다. (" + (e.code || e.message) + ")")));
+  const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
+  btn.hidden = false;
+  if (!u) { btn.textContent = "Google로 로그인"; S.status = "nodb"; render(); return; }
+  btn.textContent = "로그아웃 · " + (u.displayName || u.email);
+  meId = u.uid;
+  db = firebase.firestore();
+  db.doc("profiles/" + u.uid).set({ name: u.displayName || u.email }).catch(() => {});
+  db.collection("profiles").onSnapshot(s => { s.docs.forEach(d => (S.names[d.id] = d.data().name)); render(); }, () => {});
   const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
   const timer = setTimeout(() => { if (S.status === "loading") { S.status = "slow"; render(); } }, 10000);
   const got = k => { S.loaded[k] = true; if (keys.every(x => S.loaded[x])) { clearTimeout(timer); S.status = "ready"; } render(); };
-  const fail = e => { clearTimeout(timer); S.status = "error"; S.errMsg = [S.errMsg, e && e.message].filter(Boolean).join(" / "); keys.forEach(k => (S.loaded[k] = true)); render(); };
+  const fail = e => { clearTimeout(timer); S.status = "error"; S.errMsg = e && e.code === "permission-denied" ? u.email + " 계정은 허용 목록에 없습니다. 팀장에게 이메일 추가를 요청하세요." : (e && e.message) || ""; keys.forEach(k => (S.loaded[k] = true)); render(); };
   db.doc("hub/overview").onSnapshot(s => { S.ov = s.exists ? s.data() : {}; got("ov"); }, fail);
   for (const [col, key] of [["members", "members"], ["docs", "docs"], ["wbs", "wbs"], ["meetings", "meetings"], ["tasks", "tasks"], ["taskComments", "comments"], ["apis", "apis"], ["activity", "activity"], ["events", "events"]])
     db.collection(col).onSnapshot(s => { S[key] = s.docs.map(d => ({ id: d.id, ...d.data() })); got(key); if (key === "comments" || key === "activity") resolveNames(); }, fail);
