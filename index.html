@@ -372,7 +372,10 @@ function h(tag, attrs, ...kids) {
 }
 
 const TABS = [["overview", "팀 개요"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"]];
-const DOC_CATS = ["API 명세서", "기능명세서", "수행계획서", "설계 자료", "기타"];
+const DOC_CATS = ["수행계획서", "요구사항 명세서", "기능명세서", "API 명세서", "테이블 명세서", "ERD", "설계 자료", "기타"];
+const MEETTYPES = { inst: "강사님", mentor: "멘토링", am: "오전 스크럼", pm: "오후 스크럼", team: "팀 회의" };
+const mtype = mt => (MEETTYPES[mt.type] ? mt.type : "team"); // 종류가 없던 예전 회의록은 팀 회의로 본다
+const mtitle = mt => mt.title || MEETTYPES[mtype(mt)];
 const PARTS = { fe: "프론트", be: "백엔드", co: "공통" };
 const TSTATUS = { todo: "할 일", doing: "진행 중", review: "확인 요청", done: "완료" };
 const EVTYPES = { off: "휴가", half: "반차", school: "시험·수업", out: "외부 일정", etc: "기타" };
@@ -382,7 +385,7 @@ const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg:
   svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", csv: "text/csv", md: "text/markdown", json: "application/json",
   txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
 
-const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "notes", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
+const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "notes", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
   docCat: "전체", previewId: null, previewText: {}, openMeet: null };
 let db = null, assets = null, canWrite = true, userApi = null, meId = null;
 
@@ -524,7 +527,7 @@ function viewOverview() {
     h("a", { href: "#docs" }, h("span", { class: "k", text: "문서" }), h("span", { class: "v", text: S.docs.length + "건" }),
       h("span", { class: "d", text: DOC_CATS.map(c => [c, S.docs.filter(d => d.category === c).length]).filter(x => x[1]).map(x => x[0] + " " + x[1]).join(" · ") || "등록된 문서 없음" })),
     h("a", { href: "#meetings" }, h("span", { class: "k", text: "최근 회의" }), h("span", { class: "v", text: latest ? shortDate(latest.date) : "—" }),
-      h("span", { class: "d", text: latest ? latest.title || "제목 없음" : "등록된 회의록 없음" }))));
+      h("span", { class: "d", text: latest ? mtitle(latest) : "등록된 회의록 없음" }))));
 
   out.push(myTodoPanel(m));
 
@@ -863,7 +866,7 @@ function viewCalendar() {
   const add = (d, e) => { if (toDate(d)) (ev[d] = ev[d] || []).push(e); };
   for (const r of wbsModel().leaves) add(r._end, { cls: "wbs" + (r._status === "done" ? " done" : ""), text: "WBS " + (r.code || "") + " " + (r.name || ""), on: () => { location.hash = "wbs"; } });
   for (const t of S.tasks) add(t.due, { cls: "task " + (t.part === "fe" || t.part === "be" ? t.part : "") + (t.status === "done" ? " done" : ""), text: t.title || "업무", on: () => openTask(t.id) });
-  for (const mt of S.meetings) add(mt.date, { cls: "meet", text: "회의 · " + (mt.title || ""), on: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); S.meetView = "notes"; location.hash = "meetings"; } });
+  for (const mt of S.meetings) add(mt.date, { cls: "meet", text: mtitle(mt), on: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); S.meetView = "notes"; location.hash = "meetings"; } });
   for (const e of S.events) {
     const who = e.member ? " · " + e.member : "", label = (e.title || EVTYPES[e.type] || "일정") + who;
     const cls = e.type === "off" || e.type === "half" ? "off" : "etc", on = editable() ? () => editEvent(e) : null;
@@ -908,42 +911,48 @@ function editEvent(e, date) {
 }
 
 function viewMeetings() {
-  const list = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+  const all = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+  const list = all.filter(mt => S.meetType === "all" || mtype(mt) === S.meetType);
   if (S.openMeet === null && list[0]) S.openMeet = new Set([list[0].id]);
   const open = S.openMeet || new Set();
   const lines = s => String(s || "").split("\n").map(x => x.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean);
   const items = list.map(mt => {
     const det = h("details", { class: "meet", open: open.has(mt.id) },
-      h("summary", null, h("span", { class: "date", text: fmtDate(mt.date, true) || "날짜 없음" }), h("span", { class: "title", text: mt.title || "제목 없음" }), mt.attendees && h("span", { class: "who", text: mt.attendees })),
+      h("summary", null, h("span", { class: "date", text: fmtDate(mt.date, true) || "날짜 없음" }), mt.title && h("span", { class: "tag", text: MEETTYPES[mtype(mt)] }), h("span", { class: "title", text: mtitle(mt) }), mt.attendees && h("span", { class: "who", text: mt.attendees })),
       h("div", { class: "meet-body" },
         [["안건", mt.agenda], ["내용", mt.body]].filter(x => x[1]).map(x => [h("div", { class: "lab", text: x[0] }), h("div", { class: "val", text: x[1] })]),
         [["결정 사항", mt.decisions], ["할 일", mt.actions]].filter(x => lines(x[1]).length).map(x => [h("div", { class: "lab", text: x[0] }), h("ul", { class: "val", style: "white-space:normal" }, lines(x[1]).map(l => x[0] !== "할 일" ? h("li", { text: l }) : h("li", null, l, " ",
           S.tasks.some(t => t.fromMeeting === mt.id && t.fromLine === l) ? h("span", { class: "tag", text: "업무 등록됨" })
-            : editable() && h("button", { class: "btn ghost", type: "button", text: "업무로 등록", onclick: () => editWork(null, { title: l, fromMeeting: mt.id, fromLine: l, desc: "회의록: " + fmtDate(mt.date) + " " + (mt.title || "") }) }))))]),
-        editable() && h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editMeeting(mt) }), delBtn(async () => { await db.doc("meetings/" + mt.id).delete(); log("회의록 삭제: " + (mt.title || "")); }))));
+            : editable() && h("button", { class: "btn ghost", type: "button", text: "업무로 등록", onclick: () => editWork(null, { title: l, fromMeeting: mt.id, fromLine: l, desc: "회의록: " + fmtDate(mt.date) + " " + mtitle(mt) }) }))))]),
+        editable() && h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editMeeting(mt) }), delBtn(async () => { await db.doc("meetings/" + mt.id).delete(); log("회의록 삭제: " + mtitle(mt)); }))));
     det.addEventListener("toggle", () => { det.open ? open.add(mt.id) : open.delete(mt.id); });
     return det;
   });
   const decs = list.flatMap(mt => lines(mt.decisions).map(l => ({ l, mt })));
-  const chips = h("div", { class: "panel-body chips", style: "border-bottom:1px solid var(--line)", role: "group", "aria-label": "보기" }, [["notes", "회의록 " + list.length], ["decisions", "결정 사항 " + decs.length]].map(([k, label]) =>
-    h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetView === k), text: label, onclick: () => { S.meetView = k; render(); } })));
+  const chips = h("div", { class: "panel-body", style: "border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px" },
+    h("div", { class: "chips", role: "group", "aria-label": "회의 종류" }, [["all", "전체"], ...Object.entries(MEETTYPES)].map(([k, label]) => {
+      const n = k === "all" ? all.length : all.filter(mt => mtype(mt) === k).length;
+      return h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetType === k), text: label + (n ? " " + n : ""), onclick: () => { S.meetType = k; render(); } });
+    })),
+    h("div", { class: "chips", role: "group", "aria-label": "보기" }, [["notes", "회의록 " + list.length], ["decisions", "결정 사항 " + decs.length]].map(([k, label]) =>
+      h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetView === k), text: label, onclick: () => { S.meetView = k; render(); } }))));
   const head = editable() && h("button", { class: "btn primary", type: "button", text: "회의록 작성", onclick: () => editMeeting() });
   if (S.meetView === "decisions") return [panel("회의록", head, chips, decs.length
     ? h("div", null, decs.map(d => h("div", { class: "dec" }, h("span", { class: "date", text: fmtDate(d.mt.date) || "날짜 없음" }), h("span", { class: "what", text: d.l }),
-        h("button", { class: "from", type: "button", text: d.mt.title || "제목 없음", onclick: () => { open.add(d.mt.id); S.meetView = "notes"; render(); } }))))
+        h("button", { class: "from", type: "button", text: mtitle(d.mt), onclick: () => { open.add(d.mt.id); S.meetView = "notes"; render(); } }))))
     : h("div", { class: "empty", text: "회의록의 결정 사항 칸에 적은 내용이 날짜순으로 여기에 모입니다." }))];
   return [panel("회의록", head, chips,
     items.length ? h("div", null, items) : h("div", { class: "empty", text: loadingOr("meetings", "회의록을 작성하면 최근 날짜 순으로 쌓입니다.") }))];
 }
 function editMeeting(mt) {
-  openForm({ title: mt ? "회의록 수정" : "회의록 작성", values: mt || { date: today() }, fields: [
-    { name: "date", label: "날짜", type: "date", required: true, half: true }, { name: "attendees", label: "참석자", half: true, placeholder: "쉼표로 구분" },
-    { name: "title", label: "제목", required: true }, { name: "agenda", label: "안건", type: "textarea", rows: 2 },
+  openForm({ title: mt ? "회의록 수정" : "회의록 작성", values: mt ? { ...mt, type: mtype(mt) } : { date: today(), type: S.meetType !== "all" ? S.meetType : "team" }, fields: [
+    { name: "type", label: "종류", type: "select", half: true, options: Object.entries(MEETTYPES) }, { name: "date", label: "날짜", type: "date", required: true, half: true },
+    { name: "title", label: "제목", half: true, placeholder: "비워 두면 종류 이름으로 표시" }, { name: "attendees", label: "참석자", half: true, placeholder: "쉼표로 구분" }, { name: "agenda", label: "안건", type: "textarea", rows: 2 },
     { name: "body", label: "내용", type: "textarea", rows: 6 },
     { name: "decisions", label: "결정 사항", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩" },
     { name: "actions", label: "할 일", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩 · 예: 로그인 API 초안 작성 (담당자, ~12.12)" }],
     onSubmit: async v => {
-      log((mt ? "회의록 수정: " : "회의록 작성: ") + v.title);
+      log((mt ? "회의록 수정: " : "회의록 작성: ") + fmtDate(v.date) + " " + mtitle(v));
       if (mt) await db.doc("meetings/" + mt.id).set({ ...v, createdAt: mt.createdAt || Date.now() });
       else { const ref = await db.collection("meetings").add({ ...v, createdAt: Date.now() }); (S.openMeet = S.openMeet || new Set()).add(ref.id); }
     } });
