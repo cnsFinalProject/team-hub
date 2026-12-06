@@ -1,11 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 허용 목록에 있는 구글 계정만 읽고 쓸 수 있다. 팀원이 바뀌면 이 목록만 고친다.
+    // 형식 예시. 실제 이메일 목록은 공개 레포에 두지 않고 Firebase 콘솔 → Firestore → 규칙에서만 고친다.
     function isTeam() {
       return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in [
-          'a77432394@gmail.com'
+          'team-member@gmail.com'
         ];
     }
     match /{document=**} {

@@ -9,5 +9,6 @@
 - 문서 파일은 구글 드라이브·GitHub 등에 올리고 그 링크를 등록합니다.
 
 ## 관리 (팀장)
-- 팀원 추가·삭제: `firestore.rules`의 이메일 목록을 고친 뒤 Firebase 콘솔 → Firestore → 규칙에 붙여 넣고 **게시**.
+- 팀원 추가·삭제: Firebase 콘솔 → Firestore Database → 규칙 탭에서 `in [...]` 안의 이메일 목록을 고치고 **게시**. (이메일은 공개 레포에 적지 않습니다. `firestore.rules`는 형식 예시입니다.)
+- 카카오톡 등 앱 안 브라우저에서는 구글 로그인이 막힙니다. Chrome·Safari로 여세요.
 - Firebase 설정값은 `index.html` 위쪽 `FIREBASE_CONFIG`에 있습니다. 공개돼도 되는 값이며, 접근은 규칙이 막습니다.

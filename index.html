@@ -918,7 +918,7 @@ async function init() {
   const auth = firebase.auth();
   const btn = $("#auth-btn");
   btn.addEventListener("click", () => auth.currentUser ? auth.signOut().then(() => location.reload())
-    : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => toast("로그인하지 못했습니다. (" + (e.code || e.message) + ")")));
+    : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => location.reload()).catch(e => toast("로그인하지 못했습니다. (" + (e.code || e.message) + ")")));
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
   btn.hidden = false;
   if (!u) { btn.textContent = "Google로 로그인"; S.status = "nodb"; render(); return; }
