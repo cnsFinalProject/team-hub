@@ -377,6 +377,8 @@ const DOC_CATS = ["수행계획서", "요구사항 명세서", "기능명세서"
 const MEETTYPES = { inst: "강사님", mentor: "멘토링", am: "오전 스크럼", pm: "오후 스크럼", team: "팀 회의" };
 const mtype = mt => (MEETTYPES[mt.type] ? mt.type : "team"); // 종류가 없던 예전 회의록은 팀 회의로 본다
 const mtitle = mt => mt.title || MEETTYPES[mtype(mt)];
+// 같은 날 순서: 적은 시간, 없으면 오전 스크럼 → 그 밖의 회의 → 오후 스크럼, 같으면 먼저 쓴 것
+const mtime = mt => mt.time || { am: "09:00", pm: "18:00" }[mtype(mt)] || "12:00";
 const PARTS = { fe: "프론트", be: "백엔드", co: "공통" };
 const TSTATUS = { todo: "할 일", doing: "진행 중", review: "확인 요청", done: "완료" };
 const EVTYPES = { off: "휴가", half: "반차", school: "시험·수업", out: "외부 일정", etc: "기타" };
@@ -918,14 +920,14 @@ function editEvent(e, date) {
 }
 
 function viewMeetings() {
-  const all = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+  const all = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || mtime(a).localeCompare(mtime(b)) || (a.createdAt || 0) - (b.createdAt || 0));
   const list = all.filter(mt => S.meetType === "all" || mtype(mt) === S.meetType);
   if (S.openMeet === null && list[0]) S.openMeet = new Set([list[0].id]);
   const open = S.openMeet || new Set();
   const lines = s => String(s || "").split("\n").map(x => x.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean);
   const items = list.map(mt => {
     const det = h("details", { class: "meet", open: open.has(mt.id) },
-      h("summary", null, h("span", { class: "date", text: fmtDate(mt.date, true) || "날짜 없음" }), mt.title && h("span", { class: "tag", text: MEETTYPES[mtype(mt)] }), h("span", { class: "title", text: mtitle(mt) }), mt.attendees && h("span", { class: "who", text: mt.attendees })),
+      h("summary", null, h("span", { class: "date", text: (fmtDate(mt.date, true) || "날짜 없음") + (mt.time ? " " + mt.time : "") }), mt.title && h("span", { class: "tag", text: MEETTYPES[mtype(mt)] }), h("span", { class: "title", text: mtitle(mt) }), mt.attendees && h("span", { class: "who", text: mt.attendees })),
       h("div", { class: "meet-body" },
         [["안건", mt.agenda], ["내용", mt.body]].filter(x => x[1]).map(x => [h("div", { class: "lab", text: x[0] }), h("div", { class: "val", text: x[1] })]),
         [["결정 사항", mt.decisions], ["할 일", mt.actions]].filter(x => lines(x[1]).length).map(x => [h("div", { class: "lab", text: x[0] }), h("ul", { class: "val", style: "white-space:normal" }, lines(x[1]).map(l => x[0] !== "할 일" ? h("li", { text: l }) : h("li", null, l, " ",
@@ -946,7 +948,7 @@ function viewMeetings() {
   const head = editable() && h("button", { class: "btn primary", type: "button", text: "회의록 작성", onclick: () => editMeeting() });
   if (S.meetView === "cal") {
     const ev = {};
-    for (const mt of list) if (toDate(mt.date)) (ev[mt.date] = ev[mt.date] || []).push({ cls: "meet m-" + mtype(mt), text: mtitle(mt), tip: mt.attendees || null, on: () => { open.add(mt.id); S.meetView = "notes"; render(); } });
+    for (const mt of list) if (toDate(mt.date)) (ev[mt.date] = ev[mt.date] || []).push({ cls: "meet m-" + mtype(mt), text: (mt.time ? mt.time + " " : "") + mtitle(mt), tip: mt.attendees || null, on: () => { open.add(mt.id); S.meetView = "notes"; render(); } });
     const { cells } = monthCells(ev, "회의록", k => editMeeting(null, k));
     return [panel(S.cal.y + "년 " + (S.cal.m + 1) + "월 회의록", h("div", { class: "cal-head" }, ...monthNav(), head), chips,
       h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
@@ -961,7 +963,8 @@ function viewMeetings() {
 function editMeeting(mt, date) {
   openForm({ title: mt ? "회의록 수정" : "회의록 작성", values: mt ? { ...mt, type: mtype(mt) } : { date: date || today(), type: S.meetType !== "all" ? S.meetType : "team" }, fields: [
     { name: "type", label: "종류", type: "select", half: true, options: Object.entries(MEETTYPES) }, { name: "date", label: "날짜", type: "date", required: true, half: true },
-    { name: "title", label: "제목", half: true, placeholder: "비워 두면 종류 이름으로 표시" }, { name: "attendees", label: "참석자", half: true, placeholder: "쉼표로 구분" }, { name: "agenda", label: "안건", type: "textarea", rows: 2 },
+    { name: "time", label: "시작 시간", type: "time", half: true, hint: "같은 날 회의를 이 시간 순서로 보여 줍니다." }, { name: "attendees", label: "참석자", half: true, placeholder: "쉼표로 구분" },
+    { name: "title", label: "제목", placeholder: "비워 두면 종류 이름으로 표시" }, { name: "agenda", label: "안건", type: "textarea", rows: 2 },
     { name: "body", label: "내용", type: "textarea", rows: 6 },
     { name: "decisions", label: "결정 사항", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩" },
     { name: "actions", label: "할 일", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩 · 예: 로그인 API 초안 작성 (담당자, ~12.12)" }],
