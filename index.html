@@ -867,7 +867,7 @@ function viewCalendar() {
   const add = (d, e) => { if (toDate(d)) (ev[d] = ev[d] || []).push(e); };
   for (const r of wbsModel().leaves) add(r._end, { cls: "wbs" + (r._status === "done" ? " done" : ""), text: "WBS " + (r.code || "") + " " + (r.name || ""), on: () => { location.hash = "wbs"; } });
   for (const t of S.tasks) add(t.due, { cls: "task " + (t.part === "fe" || t.part === "be" ? t.part : "") + (t.status === "done" ? " done" : ""), text: t.title || "업무", on: () => openTask(t.id) });
-  for (const mt of S.meetings) add(mt.date, { cls: "meet", text: mtitle(mt), on: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); S.meetView = "notes"; location.hash = "meetings"; } });
+  for (const mt of S.meetings) if (mtype(mt) !== "am" && mtype(mt) !== "pm") add(mt.date, { cls: "meet", text: mtitle(mt), on: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); S.meetView = "notes"; location.hash = "meetings"; } });
   for (const e of S.events) {
     const who = e.member ? " · " + e.member : "", label = (e.title || EVTYPES[e.type] || "일정") + who;
     const cls = e.type === "off" || e.type === "half" ? "off" : "etc", on = editable() ? () => editEvent(e) : null;
