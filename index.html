@@ -867,7 +867,6 @@ function viewCalendar() {
   const add = (d, e) => { if (toDate(d)) (ev[d] = ev[d] || []).push(e); };
   for (const r of wbsModel().leaves) add(r._end, { cls: "wbs" + (r._status === "done" ? " done" : ""), text: "WBS " + (r.code || "") + " " + (r.name || ""), on: () => { location.hash = "wbs"; } });
   for (const t of S.tasks) add(t.due, { cls: "task " + (t.part === "fe" || t.part === "be" ? t.part : "") + (t.status === "done" ? " done" : ""), text: t.title || "업무", on: () => openTask(t.id) });
-  for (const mt of S.meetings) if (mtype(mt) !== "am" && mtype(mt) !== "pm") add(mt.date, { cls: "meet", text: mtitle(mt), on: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); S.meetView = "notes"; location.hash = "meetings"; } });
   for (const e of S.events) {
     const who = e.member ? " · " + e.member : "", label = (e.title || EVTYPES[e.type] || "일정") + who;
     const cls = e.type === "off" || e.type === "half" ? "off" : "etc", on = editable() ? () => editEvent(e) : null;
@@ -879,7 +878,7 @@ function viewCalendar() {
   return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, h("span", { class: "muted", style: "font-size:13px", text: "일정 " + count + "건" }),
       ...monthNav(),
       editable() && h("button", { class: "btn primary", type: "button", text: "일정 추가", onclick: () => editEvent() })),
-    h("div", { class: "panel-body legend", style: "border-bottom:1px solid var(--line)" }, h("span", { class: "ev wbs", text: "WBS 종료일" }), h("span", { class: "ev task fe", text: "프론트 업무 기한" }), h("span", { class: "ev task be", text: "백엔드 업무 기한" }), h("span", { class: "ev task", text: "공통 업무 기한" }), h("span", { class: "ev meet", text: "회의" }), h("span", { class: "ev off", text: "휴가·반차" }), h("span", { class: "ev etc", text: "그 밖의 일정" }), h("span", { class: "ev proj", text: "프로젝트 시작·마감" })),
+    h("div", { class: "panel-body legend", style: "border-bottom:1px solid var(--line)" }, h("span", { class: "ev wbs", text: "WBS 종료일" }), h("span", { class: "ev task fe", text: "프론트 업무 기한" }), h("span", { class: "ev task be", text: "백엔드 업무 기한" }), h("span", { class: "ev task", text: "공통 업무 기한" }), h("span", { class: "ev off", text: "휴가·반차" }), h("span", { class: "ev etc", text: "그 밖의 일정" }), h("span", { class: "ev proj", text: "프로젝트 시작·마감" })),
     h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
 }
 
