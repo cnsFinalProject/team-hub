@@ -202,6 +202,7 @@ button.ev{cursor:pointer}
 .ev.task{background:var(--line);color:var(--ink)}
 .ev.task.fe{background:var(--fe-soft);color:var(--fe)} .ev.task.be{background:var(--be-soft);color:var(--be)}
 .ev.meet{background:transparent;box-shadow:inset 0 0 0 1px var(--muted);color:var(--ink)}
+.ev.m-inst{background:var(--be-soft,#FDEBDD);color:#7A3A0E;box-shadow:none}.ev.m-mentor{background:#E6EEFC;color:#1F3A70;box-shadow:none}.ev.m-am{background:#E3E7D2;color:#353C24;box-shadow:none}.ev.m-pm{background:#FBF0C8;color:#6B4E00;box-shadow:none}
 .ev.proj{background:var(--crit-soft);color:var(--crit)}
 .ev.off{background:var(--warn-soft);color:var(--warn)}
 .ev.etc{background:transparent;box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
@@ -385,7 +386,7 @@ const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg:
   svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", csv: "text/csv", md: "text/markdown", json: "application/json",
   txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
 
-const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "notes", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
+const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "cal", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
   docCat: "전체", previewId: null, previewText: {}, openMeet: null };
 let db = null, assets = null, canWrite = true, userApi = null, meId = null;
 
@@ -862,7 +863,7 @@ function editApi(a) {
     } });
 }
 function viewCalendar() {
-  const { y, m } = S.cal, t0 = today(), ev = {};
+  const { y, m } = S.cal, ev = {};
   const add = (d, e) => { if (toDate(d)) (ev[d] = ev[d] || []).push(e); };
   for (const r of wbsModel().leaves) add(r._end, { cls: "wbs" + (r._status === "done" ? " done" : ""), text: "WBS " + (r.code || "") + " " + (r.name || ""), on: () => { location.hash = "wbs"; } });
   for (const t of S.tasks) add(t.due, { cls: "task " + (t.part === "fe" || t.part === "be" ? t.part : "") + (t.status === "done" ? " done" : ""), text: t.title || "업무", on: () => openTask(t.id) });
@@ -874,24 +875,31 @@ function viewCalendar() {
     for (let d = new Date(a), i = 0; d <= b && i < 62; d.setDate(d.getDate() + 1), i++) add(iso(d), { cls, text: label, on, plain: !on, tip: e.note });
   }
   add((S.ov || {}).start, { cls: "proj", text: "프로젝트 시작" }); add((S.ov || {}).end, { cls: "proj", text: "프로젝트 마감" });
-  const first = new Date(y, m, 1), weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7), cells = [];
+  const { cells, count } = monthCells(ev, "일정", k => editEvent(null, k));
+  return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, h("span", { class: "muted", style: "font-size:13px", text: "일정 " + count + "건" }),
+      ...monthNav(),
+      editable() && h("button", { class: "btn primary", type: "button", text: "일정 추가", onclick: () => editEvent() })),
+    h("div", { class: "panel-body legend", style: "border-bottom:1px solid var(--line)" }, h("span", { class: "ev wbs", text: "WBS 종료일" }), h("span", { class: "ev task fe", text: "프론트 업무 기한" }), h("span", { class: "ev task be", text: "백엔드 업무 기한" }), h("span", { class: "ev task", text: "공통 업무 기한" }), h("span", { class: "ev meet", text: "회의" }), h("span", { class: "ev off", text: "휴가·반차" }), h("span", { class: "ev etc", text: "그 밖의 일정" }), h("span", { class: "ev proj", text: "프로젝트 시작·마감" })),
+    h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
+}
+
+function monthCells(ev, what, onDay) {
+  const { y, m } = S.cal, t0 = today(), first = new Date(y, m, 1), weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7), cells = [];
   let count = 0;
   for (let i = 0; i < weeks * 7; i++) {
     const d = new Date(y, m, 1 - first.getDay() + i), k = iso(d), inM = d.getMonth() === m;
     if (inM) count += (ev[k] || []).length;
     cells.push(h("div", { class: "day" + (inM ? "" : " out") + (k === t0 ? " today" : "") },
-      editable() ? h("button", { class: "num", type: "button", text: d.getDate(), "aria-label": fmtDate(k) + " 일정 추가", title: "이 날짜에 일정 추가", onclick: () => editEvent(null, k) }) : h("span", { class: "num", text: d.getDate() }),
+      editable() ? h("button", { class: "num", type: "button", text: d.getDate(), "aria-label": fmtDate(k) + " " + what + " 추가", title: "이 날짜에 " + what + " 추가", onclick: () => onDay(k) }) : h("span", { class: "num", text: d.getDate() }),
       (ev[k] || []).map(e => e.on ? h("button", { class: "ev " + e.cls, type: "button", text: e.text, title: e.tip || null, onclick: e.on }) : h("span", { class: "ev " + e.cls, text: e.text, title: e.tip || null }))));
   }
-  const move = n => { const d = new Date(y, m + n, 1); S.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); };
-  const now = new Date();
-  return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, h("span", { class: "muted", style: "font-size:13px", text: "일정 " + count + "건" }),
-      h("button", { class: "btn", type: "button", text: "이전 달", onclick: () => move(-1) }),
-      h("button", { class: "btn", type: "button", text: "오늘", onclick: () => { S.cal = { y: now.getFullYear(), m: now.getMonth() }; render(); } }),
-      h("button", { class: "btn", type: "button", text: "다음 달", onclick: () => move(1) }),
-      editable() && h("button", { class: "btn primary", type: "button", text: "일정 추가", onclick: () => editEvent() })),
-    h("div", { class: "panel-body legend", style: "border-bottom:1px solid var(--line)" }, h("span", { class: "ev wbs", text: "WBS 종료일" }), h("span", { class: "ev task fe", text: "프론트 업무 기한" }), h("span", { class: "ev task be", text: "백엔드 업무 기한" }), h("span", { class: "ev task", text: "공통 업무 기한" }), h("span", { class: "ev meet", text: "회의" }), h("span", { class: "ev off", text: "휴가·반차" }), h("span", { class: "ev etc", text: "그 밖의 일정" }), h("span", { class: "ev proj", text: "프로젝트 시작·마감" })),
-    h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
+  return { cells, count };
+}
+function monthNav() {
+  const { y, m } = S.cal, now = new Date(), move = n => { const d = new Date(y, m + n, 1); S.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); };
+  return [h("button", { class: "btn", type: "button", text: "이전 달", onclick: () => move(-1) }),
+    h("button", { class: "btn", type: "button", text: "오늘", onclick: () => { S.cal = { y: now.getFullYear(), m: now.getMonth() }; render(); } }),
+    h("button", { class: "btn", type: "button", text: "다음 달", onclick: () => move(1) })];
 }
 
 function editEvent(e, date) {
@@ -934,9 +942,16 @@ function viewMeetings() {
       const n = k === "all" ? all.length : all.filter(mt => mtype(mt) === k).length;
       return h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetType === k), text: label + (n ? " " + n : ""), onclick: () => { S.meetType = k; render(); } });
     })),
-    h("div", { class: "chips", role: "group", "aria-label": "보기" }, [["notes", "회의록 " + list.length], ["decisions", "결정 사항 " + decs.length]].map(([k, label]) =>
+    h("div", { class: "chips", role: "group", "aria-label": "보기" }, [["cal", "달력"], ["notes", "목록 " + list.length], ["decisions", "결정 사항 " + decs.length]].map(([k, label]) =>
       h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetView === k), text: label, onclick: () => { S.meetView = k; render(); } }))));
   const head = editable() && h("button", { class: "btn primary", type: "button", text: "회의록 작성", onclick: () => editMeeting() });
+  if (S.meetView === "cal") {
+    const ev = {};
+    for (const mt of list) if (toDate(mt.date)) (ev[mt.date] = ev[mt.date] || []).push({ cls: "meet m-" + mtype(mt), text: mtitle(mt), tip: mt.attendees || null, on: () => { open.add(mt.id); S.meetView = "notes"; render(); } });
+    const { cells } = monthCells(ev, "회의록", k => editMeeting(null, k));
+    return [panel(S.cal.y + "년 " + (S.cal.m + 1) + "월 회의록", h("div", { class: "cal-head" }, ...monthNav(), head), chips,
+      h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
+  }
   if (S.meetView === "decisions") return [panel("회의록", head, chips, decs.length
     ? h("div", null, decs.map(d => h("div", { class: "dec" }, h("span", { class: "date", text: fmtDate(d.mt.date) || "날짜 없음" }), h("span", { class: "what", text: d.l }),
         h("button", { class: "from", type: "button", text: mtitle(d.mt), onclick: () => { open.add(d.mt.id); S.meetView = "notes"; render(); } }))))
@@ -944,8 +959,8 @@ function viewMeetings() {
   return [panel("회의록", head, chips,
     items.length ? h("div", null, items) : h("div", { class: "empty", text: loadingOr("meetings", "회의록을 작성하면 최근 날짜 순으로 쌓입니다.") }))];
 }
-function editMeeting(mt) {
-  openForm({ title: mt ? "회의록 수정" : "회의록 작성", values: mt ? { ...mt, type: mtype(mt) } : { date: today(), type: S.meetType !== "all" ? S.meetType : "team" }, fields: [
+function editMeeting(mt, date) {
+  openForm({ title: mt ? "회의록 수정" : "회의록 작성", values: mt ? { ...mt, type: mtype(mt) } : { date: date || today(), type: S.meetType !== "all" ? S.meetType : "team" }, fields: [
     { name: "type", label: "종류", type: "select", half: true, options: Object.entries(MEETTYPES) }, { name: "date", label: "날짜", type: "date", required: true, half: true },
     { name: "title", label: "제목", half: true, placeholder: "비워 두면 종류 이름으로 표시" }, { name: "attendees", label: "참석자", half: true, placeholder: "쉼표로 구분" }, { name: "agenda", label: "안건", type: "textarea", rows: 2 },
     { name: "body", label: "내용", type: "textarea", rows: 6 },
