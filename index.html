@@ -211,7 +211,24 @@ button.ev{cursor:pointer}
 .cal button.num:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .form-foot .left{margin-right:auto}
 .ev.done{text-decoration:line-through;opacity:.6}
-.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)}
+.legend{justify-content:flex-start;gap:6px 16px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
+.ev.sw{display:inline-block;width:12px;height:12px;padding:0;border-radius:4px;flex:none}
+.ev.sw:not(.etc):not(.meet),.ev.sw.meet[class*="m-"]:not(.m-team){box-shadow:inset 0 0 0 1px rgba(16,27,56,.18)}
+.filters{display:flex;gap:2px;flex-wrap:wrap}
+.fchip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted)}
+.fchip:hover{background:var(--sunken);color:var(--ink)}
+.fchip[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:700}
+.fchip[aria-pressed="true"] .ev.meet{box-shadow:inset 0 0 0 1px #fff}
+.fchip small{font-size:11px;opacity:.7;font-weight:700}
+.fchip:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:#D9DDC6}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;height:30px;padding:0 13px;border-radius:9px;font-size:13px;font-weight:700;color:#4A4F3E;display:inline-flex;align-items:center}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:linear-gradient(#FFFFFF,#F4F4EE);color:var(--ink);box-shadow:0 2px 0 #C9CDB4}
+.seg.nav button{background:linear-gradient(#FFFFFF,#F4F4EE);box-shadow:0 2px 0 #C9CDB4;color:var(--ink)}
+.seg.nav button[aria-label]{width:32px;padding:0;justify-content:center;font-size:18px}
 .dec{display:flex;gap:14px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:baseline}
 .dec:first-child{border-top:0}
 .dec .date{font-family:var(--font-mono);font-size:13px;color:var(--muted);white-space:nowrap}
@@ -876,11 +893,10 @@ function viewCalendar() {
     for (let d = new Date(a), i = 0; d <= b && i < 62; d.setDate(d.getDate() + 1), i++) add(iso(d), { cls, text: label, on, plain: !on, tip: e.note });
   }
   add((S.ov || {}).start, { cls: "proj", text: "프로젝트 시작" }); add((S.ov || {}).end, { cls: "proj", text: "프로젝트 마감" });
-  const { cells, count } = monthCells(ev, "일정", k => editEvent(null, k));
-  return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, h("span", { class: "muted", style: "font-size:13px", text: "일정 " + count + "건" }),
-      ...monthNav(),
+  const { cells } = monthCells(ev, "일정", k => editEvent(null, k));
+  return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, ...monthNav(),
       editable() && h("button", { class: "btn primary", type: "button", text: "일정 추가", onclick: () => editEvent() })),
-    h("div", { class: "panel-body legend", style: "border-bottom:1px solid var(--line)" }, h("span", { class: "ev wbs", text: "WBS 종료일" }), h("span", { class: "ev task fe", text: "프론트 업무 기한" }), h("span", { class: "ev task be", text: "백엔드 업무 기한" }), h("span", { class: "ev task", text: "공통 업무 기한" }), h("span", { class: "ev off", text: "휴가·반차" }), h("span", { class: "ev etc", text: "그 밖의 일정" }), h("span", { class: "ev proj", text: "프로젝트 시작·마감" })),
+    h("div", { class: "toolbar legend" }, [["wbs", "WBS 종료일"], ["task fe", "프론트 업무 기한"], ["task be", "백엔드 업무 기한"], ["task", "공통 업무 기한"], ["off", "휴가·반차"], ["etc", "그 밖의 일정"], ["proj", "프로젝트 시작·마감"]].map(([c, t]) => h("span", { class: "lg" }, h("i", { class: "sw ev " + c }), t))),
     h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
 }
 
@@ -898,9 +914,10 @@ function monthCells(ev, what, onDay) {
 }
 function monthNav() {
   const { y, m } = S.cal, now = new Date(), move = n => { const d = new Date(y, m + n, 1); S.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); };
-  return [h("button", { class: "btn", type: "button", text: "이전 달", onclick: () => move(-1) }),
-    h("button", { class: "btn", type: "button", text: "오늘", onclick: () => { S.cal = { y: now.getFullYear(), m: now.getMonth() }; render(); } }),
-    h("button", { class: "btn", type: "button", text: "다음 달", onclick: () => move(1) })];
+  return [h("div", { class: "seg nav", role: "group", "aria-label": "달 이동" },
+    h("button", { type: "button", text: "‹", "aria-label": "이전 달", title: "이전 달", onclick: () => move(-1) }),
+    h("button", { type: "button", text: "오늘", onclick: () => { S.cal = { y: now.getFullYear(), m: now.getMonth() }; render(); } }),
+    h("button", { type: "button", text: "›", "aria-label": "다음 달", title: "다음 달", onclick: () => move(1) }))];
 }
 
 function editEvent(e, date) {
@@ -938,19 +955,20 @@ function viewMeetings() {
     return det;
   });
   const decs = list.flatMap(mt => lines(mt.decisions).map(l => ({ l, mt })));
-  const chips = h("div", { class: "panel-body", style: "border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px" },
-    h("div", { class: "chips", role: "group", "aria-label": "회의 종류" }, [["all", "전체"], ...Object.entries(MEETTYPES)].map(([k, label]) => {
+  const chips = h("div", { class: "toolbar" },
+    h("div", { class: "filters", role: "group", "aria-label": "회의 종류" }, [["all", "전체"], ...Object.entries(MEETTYPES)].map(([k, label]) => {
       const n = k === "all" ? all.length : all.filter(mt => mtype(mt) === k).length;
-      return h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetType === k), text: label + (n ? " " + n : ""), onclick: () => { S.meetType = k; render(); } });
+      return h("button", { class: "fchip", type: "button", "aria-pressed": String(S.meetType === k), onclick: () => { S.meetType = k; render(); } },
+        k !== "all" && h("i", { class: "sw ev meet m-" + k }), label, n ? h("small", { text: n }) : null);
     })),
-    h("div", { class: "chips", role: "group", "aria-label": "보기" }, [["cal", "달력"], ["notes", "목록 " + list.length], ["decisions", "결정 사항 " + decs.length]].map(([k, label]) =>
-      h("button", { class: "chip", type: "button", "aria-pressed": String(S.meetView === k), text: label, onclick: () => { S.meetView = k; render(); } }))));
+    h("div", { class: "seg", role: "group", "aria-label": "보기" }, [["cal", "달력"], ["notes", "목록"], ["decisions", "결정 사항"]].map(([k, label]) =>
+      h("button", { type: "button", "aria-pressed": String(S.meetView === k), text: label, onclick: () => { S.meetView = k; render(); } }))));
   const head = editable() && h("button", { class: "btn primary", type: "button", text: "회의록 작성", onclick: () => editMeeting() });
   if (S.meetView === "cal") {
     const ev = {};
     for (const mt of list) if (toDate(mt.date)) (ev[mt.date] = ev[mt.date] || []).push({ cls: "meet m-" + mtype(mt), text: (mt.time ? mt.time + " " : "") + mtitle(mt), tip: mt.attendees || null, on: () => { open.add(mt.id); S.meetView = "notes"; render(); } });
     const { cells } = monthCells(ev, "회의록", k => editMeeting(null, k));
-    return [panel(S.cal.y + "년 " + (S.cal.m + 1) + "월 회의록", h("div", { class: "cal-head" }, ...monthNav(), head), chips,
+    return [panel(S.cal.y + "년 " + (S.cal.m + 1) + "월", h("div", { class: "cal-head" }, ...monthNav(), head), chips,
       h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
   }
   if (S.meetView === "decisions") return [panel("회의록", head, chips, decs.length
