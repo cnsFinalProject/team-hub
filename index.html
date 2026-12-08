@@ -342,6 +342,7 @@ table.wbs tr.phase td{background:#F5F6EF}
 .cal .day.out{background:#F5F6EF}
 .ev{border-radius:8px;font-weight:700}
 .ev.proj{background:#FDF1C8;color:#7A5A06}
+.ev.mentor{background:#1F3A70;color:#FFFFFF}
 .ev.etc{box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);background:transparent}
 dialog{border-radius:24px;box-shadow:0 20px 40px rgba(53,60,36,.25)}
 dialog h3,.tdlg-head h3{font-family:var(--font-display);font-weight:400;font-size:21px}
@@ -398,7 +399,7 @@ const mtitle = mt => mt.title || MEETTYPES[mtype(mt)];
 const mtime = mt => mt.time || { am: "09:00", pm: "18:00" }[mtype(mt)] || "12:00";
 const PARTS = { fe: "프론트", be: "백엔드", co: "공통" };
 const TSTATUS = { todo: "할 일", doing: "진행 중", review: "확인 요청", done: "완료" };
-const EVTYPES = { off: "휴가", half: "반차", school: "시험·수업", out: "외부 일정", etc: "기타" };
+const EVTYPES = { mentor: "멘토링", off: "휴가", half: "반차", school: "시험·수업", out: "외부 일정", etc: "기타" };
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const STATUS = { todo: "예정", doing: "진행 중", done: "완료", hold: "보류" };
 const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
@@ -888,7 +889,7 @@ function viewCalendar() {
   for (const t of S.tasks) add(t.due, { cls: "task " + (t.part === "fe" || t.part === "be" ? t.part : "") + (t.status === "done" ? " done" : ""), text: t.title || "업무", on: () => openTask(t.id) });
   for (const e of S.events) {
     const who = e.member ? " · " + e.member : "", label = (e.title || EVTYPES[e.type] || "일정") + who;
-    const cls = e.type === "off" || e.type === "half" ? "off" : "etc", on = editable() ? () => editEvent(e) : null;
+    const cls = e.type === "off" || e.type === "half" ? "off" : e.type === "mentor" ? "mentor" : "etc", on = editable() ? () => editEvent(e) : null;
     const a = toDate(e.start), b = toDate(e.end) || a; if (!a) continue;
     for (let d = new Date(a), i = 0; d <= b && i < 62; d.setDate(d.getDate() + 1), i++) add(iso(d), { cls, text: label, on, plain: !on, tip: e.note });
   }
@@ -896,7 +897,7 @@ function viewCalendar() {
   const { cells } = monthCells(ev, "일정", k => editEvent(null, k));
   return [panel(y + "년 " + (m + 1) + "월", h("div", { class: "cal-head" }, ...monthNav(),
       editable() && h("button", { class: "btn primary", type: "button", text: "일정 추가", onclick: () => editEvent() })),
-    h("div", { class: "toolbar legend" }, [["wbs", "WBS 종료일"], ["task fe", "프론트 업무 기한"], ["task be", "백엔드 업무 기한"], ["task", "공통 업무 기한"], ["off", "휴가·반차"], ["etc", "그 밖의 일정"], ["proj", "프로젝트 시작·마감"]].map(([c, t]) => h("span", { class: "lg" }, h("i", { class: "sw ev " + c }), t))),
+    h("div", { class: "toolbar legend" }, [["wbs", "WBS 종료일"], ["task fe", "프론트 업무 기한"], ["task be", "백엔드 업무 기한"], ["task", "공통 업무 기한"], ["mentor", "멘토링"], ["off", "휴가·반차"], ["etc", "그 밖의 일정"], ["proj", "프로젝트 시작·마감"]].map(([c, t]) => h("span", { class: "lg" }, h("i", { class: "sw ev " + c }), t))),
     h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
 }
 
