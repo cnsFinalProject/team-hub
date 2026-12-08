@@ -411,7 +411,7 @@ const EVTYPES = { mentor: "멘토링", off: "휴가", half: "반차", school: "�
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const STATUS = { todo: "예정", doing: "진행 중", done: "완료", hold: "보류" };
 const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-  svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", csv: "text/csv", md: "text/markdown", json: "application/json",
+  mp4: "video/mp4", webm: "video/webm", csv: "text/csv", md: "text/markdown", json: "application/json",
   txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
 
 const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "cal", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
@@ -467,7 +467,43 @@ try { S.me = localStorage.getItem("hub-me") || ""; } catch (e) {}
 const meMember = () => S.members.find(p => p.id === S.me) || null;
 const memberNames = () => S.members.map(p => p.name).filter(Boolean);
 const names = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean); // 여러 명은 "가, 나"로 저장
-const docUrl = d => (d.assetId ? encodeURI(d.assetId) : safeUrl(d.link)); // assetId = 레포 안 상대 경로 (files/…)
+const docUrl = d => (d.assetId ? (d.assetId.startsWith("fs:") ? "#file:" + d.assetId.slice(3) : encodeURI(d.assetId)) : safeUrl(d.link)); // fs: = Firestore에 올린 파일
+// 파일은 Firestore files/{id}에 700KB 조각으로 저장한다 (Storage는 Spark 요금제에서 못 씀)
+// shortcut: 파일 하나 10MB까지, Spark 무료 저장량 1GiB 안에서 씀 — 넘으면 Blaze + Storage로 옮긴다
+const CHUNK = 700 * 1024;
+const fileStore = () => ({
+  async upload(file, { type }) {
+    const buf = new Uint8Array(await file.arrayBuffer()), ref = db.collection("files").doc(), n = Math.max(1, Math.ceil(buf.length / CHUNK));
+    await Promise.all(Array.from({ length: n }, (_, i) => ref.collection("chunks").doc(String(i)).set({ d: firebase.firestore.Blob.fromUint8Array(buf.subarray(i * CHUNK, (i + 1) * CHUNK)) })));
+    await ref.set({ name: file.name, type, size: buf.length, n, by: meId, at: Date.now() }); // 조각을 다 쓴 뒤에 목록에 올린다
+    return { id: "fs:" + ref.id, sizeBytes: buf.length, contentType: type };
+  },
+  async blob(id) {
+    const ref = db.doc("files/" + id.slice(3)), m = (await ref.get()).data();
+    if (!m) throw new Error("파일이 지워졌거나 아직 다 올라가지 않았습니다.");
+    const parts = await Promise.all(Array.from({ length: m.n }, (_, i) => ref.collection("chunks").doc(String(i)).get().then(x => x.data().d.toUint8Array())));
+    return new Blob(parts, { type: m.type });
+  },
+  async delete(id) {
+    const ref = db.doc("files/" + id.slice(3)), m = (await ref.get()).data();
+    await Promise.all(Array.from({ length: m ? m.n : 0 }, (_, i) => ref.collection("chunks").doc(String(i)).delete()));
+    await ref.delete();
+  }
+});
+document.addEventListener("click", async e => {
+  const a = e.target.closest && e.target.closest('a[href^="#file:"]'); if (!a || !assets) return;
+  e.preventDefault();
+  const id = "fs:" + a.getAttribute("href").slice(6), d = S.docs.find(x => x.assetId === id) || {};
+  const inline = /^(application\/pdf|image\/(png|jpeg|gif|webp)|video\/|text\/)/.test(d.contentType || "");
+  const w = inline ? window.open("", "_blank") : null; // 팝업 차단을 피하려고 클릭 순간에 창부터 연다
+  toast("파일을 불러오는 중…");
+  try {
+    const url = URL.createObjectURL(await assets.blob(id));
+    if (w) w.location.href = url;
+    else { const l = document.createElement("a"); l.href = url; l.download = d.fileName || "file"; document.body.append(l); l.click(); l.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch (err) { if (w) w.close(); toast("파일을 열지 못했습니다. " + errMsg(err)); }
+});
 function openTask(id) { S.taskOpen = id; renderTaskDlg(); }
 function log(text) {
   if (!db) return;
@@ -639,7 +675,7 @@ function viewDocs() {
   }));
   const rows = list.map(d => {
     const url = docUrl(d);
-    const ct = d.contentType || "", canPreview = d.assetId && (/^image\/|^video\//.test(ct) || /^text\/|json$/.test(ct));
+    const ct = d.contentType || "", canPreview = d.assetId && !d.assetId.startsWith("fs:") && (/^image\/|^video\//.test(ct) || /^text\/|json$/.test(ct));
     const open = S.previewId === d.id;
     let pv = null;
     if (open && canPreview) {
@@ -655,7 +691,7 @@ function viewDocs() {
         d.note && h("div", { class: "note", text: d.note })),
       h("div", { class: "row-actions" },
         canPreview && h("button", { class: "btn", type: "button", text: open ? "미리보기 닫기" : "미리보기", onclick: () => togglePreview(d, url) }),
-        url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: d.assetId ? "새 탭에서 열기" : "링크 열기" }),
+        url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: d.assetId ? (/^(application\/pdf|image\/|video\/|text\/)/.test(ct) ? "파일 열기" : "내려받기") : "링크 열기" }),
         editable() && delBtn(async () => { await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || "")); if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} } })),
       pv);
   });
@@ -677,16 +713,15 @@ async function togglePreview(d, url) {
 }
 function addDoc() {
   const fields = [];
-  if (assets) fields.push({ name: "file", label: "파일", type: "file", hint: "PDF, 이미지, Markdown, 텍스트, JSON, YAML, CSV, 동영상 · 20MB 이하. Word·Excel·한글 파일은 PDF로 변환하거나 아래 링크로 등록하세요." });
+  if (assets) fields.push({ name: "file", label: "파일", type: "file", hint: "PDF, 이미지, 엑셀, 워드, 한글, ERD 등 어떤 파일이든 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
   fields.push({ name: "link", label: assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: assets ? "구글 드라이브, 노션, GitHub 등 외부 문서 주소" : "파일은 구글 드라이브·GitHub 등에 올린 뒤 그 주소를 등록하세요." });
   fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "분류", type: "select", half: true, options: DOC_CATS.map(c => [c, c]) }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
   openForm({ title: "문서 등록", submit: "등록", fields, values: { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
     onSubmit: async v => {
       const row = { title: v.title, category: v.category, note: v.note, createdAt: Date.now() };
       if (v.file) {
-        const type = EXT[extOf(v.file.name)];
-        if (!type) return "." + (extOf(v.file.name) || "?") + " 파일은 올릴 수 없습니다. PDF로 변환하거나 링크로 등록해 주세요.";
-        if (v.file.size > 20 * 1048576) return "파일이 20MB를 넘습니다.";
+        const type = EXT[extOf(v.file.name)] || "application/octet-stream"; // 모르는 형식은 내려받기로만 연다
+        if (v.file.size > 10 * 1048576) return "파일이 10MB를 넘습니다. 구글 드라이브에 올리고 링크로 등록해 주세요.";
         const up = await assets.upload(v.file, { type });
         Object.assign(row, { assetId: up.id, fileName: v.file.name, size: up.sizeBytes, contentType: up.contentType, title: v.title || v.file.name });
       } else if (v.link) {
@@ -1049,7 +1084,7 @@ async function init() {
   if (!u) { btn.textContent = "Google로 로그인"; S.status = "nodb"; render(); return; }
   btn.textContent = "로그아웃 · " + (u.displayName || u.email);
   meId = u.uid;
-  db = firebase.firestore();
+  db = firebase.firestore(); assets = fileStore();
   db.doc("profiles/" + u.uid).set({ name: u.displayName || u.email }).catch(() => {});
   db.collection("profiles").onSnapshot(s => { s.docs.forEach(d => (S.names[d.id] = d.data().name)); render(); }, () => {});
   const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
