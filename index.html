@@ -788,7 +788,29 @@ function fmtTime(ms) { const d = new Date(ms); return pad(d.getMonth() + 1) + ".
 const partTag = p => h("span", { class: "part " + (PARTS[p] ? p : "co"), text: PARTS[p] || PARTS.co });
 function partLine(t) { return t.to && PARTS[t.to] && t.to !== t.part ? [partTag(t.part), "→", partTag(t.to)] : [partTag(t.part)]; }
 const taskLate = t => t.status !== "done" && toDate(t.due) && t.due < today();
-function setTaskStatus(t, st) { return run(async () => { await db.doc("tasks/" + t.id).update({ status: st, updatedAt: Date.now() }); log("업무 " + TSTATUS[st] + ": " + (t.title || "")); }); }
+function setTaskStatus(t, st) { return run(async () => { await db.doc("tasks/" + t.id).update({ status: st, updatedAt: Date.now() }); log("업무 " + TSTATUS[st] + ": " + (t.title || "")); notifyStatus(t, t.status, st); }); }
+/* ---------- 디스코드 알림: 웹후크 주소는 Firestore config/discord에만 둔다(공개 레포에 쓰지 않음) ---------- */
+const HOOK_RE = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+function notify(text) {
+  if (!S.discordUrl) return;
+  const body = new FormData(); // multipart는 CORS 사전 요청이 없어 브라우저에서 바로 보낼 수 있다
+  body.append("payload_json", JSON.stringify({ content: String(text).slice(0, 1900), allowed_mentions: { parse: [] } }));
+  fetch(S.discordUrl, { method: "POST", mode: "no-cors", body }).catch(() => {});
+}
+const whoAmI = () => S.names[meId] || "누군가";
+const hubLink = "<" + location.origin + location.pathname + "#tasks>";
+const taskLine = t => "[" + (PARTS[t.part] || "공통") + "] **" + (t.title || "업무") + "**" + (t.assignee ? " · 담당 " + t.assignee : "") + (t.due ? " · 기한 " + shortDate(t.due) : "");
+function notifyStatus(t, from, to) { if (from !== to) notify("🔄 " + taskLine(t) + "\n" + (TSTATUS[from] || "할 일") + " → **" + TSTATUS[to] + "** (" + whoAmI() + ")\n" + hubLink); }
+function editDiscord() {
+  openForm({ title: "디스코드 알림", values: { url: S.discordUrl || "" }, fields: [
+    { name: "url", label: "웹후크 주소", type: "url", placeholder: "https://discord.com/api/webhooks/…", hint: "디스코드 채널 설정 → 연동 → 웹후크 → 새 웹후크 → 웹후크 URL 복사. 비우고 저장하면 알림이 꺼집니다. 이 주소는 팀원만 볼 수 있는 데이터베이스에 저장됩니다." }],
+    onSubmit: async v => {
+      if (v.url && !HOOK_RE.test(v.url)) return "디스코드 웹후크 주소가 아닙니다. https://discord.com/api/webhooks/ 로 시작해야 합니다.";
+      await db.doc("config/discord").set({ url: v.url || "", by: meId, at: Date.now() });
+      S.discordUrl = v.url || ""; log(v.url ? "디스코드 알림 연결" : "디스코드 알림 끔");
+      if (v.url) notify("✅ 팀 프로젝트 허브와 연결됐습니다. 업무 등록·상태 변경·댓글을 여기로 알려 드립니다. (" + whoAmI() + ")");
+    } });
+}
 function viewTasks() {
   const f = S.taskPart;
   const list = S.tasks.filter(t => f === "all" || t.part === f || t.to === f);
@@ -808,7 +830,7 @@ function viewTasks() {
           editable() && (() => { const s = h("select", { "aria-label": "상태 변경" }, Object.entries(TSTATUS).map(o => h("option", { value: o[0], text: o[1] }))); s.value = st; s.addEventListener("change", () => setTaskStatus(t, s.value)); return s; })())))
         : h("div", { class: "none", text: "없음" }));
   });
-  return [panel("업무", editable() && h("button", { class: "btn primary", type: "button", text: "업무 등록", onclick: () => editWork() }),
+  return [panel("업무", editable() && [h("button", { class: "btn", type: "button", text: S.discordUrl ? "디스코드 알림 켜짐" : "디스코드 알림 설정", onclick: editDiscord }), h("button", { class: "btn primary", type: "button", text: "업무 등록", onclick: () => editWork() })],
     h("div", { class: "panel-body", style: "display:flex;flex-direction:column;gap:14px" }, chips,
       S.tasks.length ? h("div", { class: "board" }, cols)
         : h("div", { class: "muted", text: loadingOr("tasks", "프론트와 백엔드가 서로 요청하거나 진행 상황을 공유할 업무를 등록하세요. 업무마다 댓글로 이야기를 이어 갈 수 있습니다.") })))];
@@ -826,8 +848,8 @@ function editWork(t, preset) {
     { name: "wbsId", label: "WBS 작업", type: "select", half: true, options: [["", "없음"], ...S.wbs.slice().sort(codeCmp).map(r => [r.id, (r.code || "") + " " + (r.name || "")])] },
     { name: "desc", label: "설명", type: "textarea", rows: 5, placeholder: "필요한 것, 요청·응답 형식, 참고 사항" }],
     onSubmit: async v => {
-      if (t) { const { id, ...rest } = t; await db.doc("tasks/" + id).set({ ...rest, ...v, createdAt: t.createdAt || Date.now(), updatedAt: Date.now() }); }
-      else await db.collection("tasks").add({ ...(preset || {}), ...v, createdAt: Date.now(), updatedAt: Date.now() });
+      if (t) { const { id, ...rest } = t; await db.doc("tasks/" + id).set({ ...rest, ...v, createdAt: t.createdAt || Date.now(), updatedAt: Date.now() }); notifyStatus({ ...t, ...v }, t.status, v.status); }
+      else { await db.collection("tasks").add({ ...(preset || {}), ...v, createdAt: Date.now(), updatedAt: Date.now() }); notify("🆕 업무 등록 " + taskLine(v) + " (" + whoAmI() + ")\n" + hubLink); }
       log((t ? "업무 수정: " : "업무 등록: ") + v.title);
     } });
 }
@@ -856,7 +878,7 @@ function renderTaskDlg() {
     const text = ta.value.trim(); if (!text) return;
     send.disabled = true;
     const ok = await run(() => db.collection("taskComments").add({ taskId: t.id, text, part: psel.value, by: meId || null, at: Date.now() }));
-    if (ok) { log("댓글: " + (t.title || "")); const cur = $("#c-text"); if (cur) cur.value = ""; const b = $(".tdlg-body", dlg); if (b) b.scrollTop = b.scrollHeight; }
+    if (ok) { log("댓글: " + (t.title || "")); notify("💬 **" + (t.title || "업무") + "** 댓글 (" + whoAmI() + ")\n> " + text.replace(/\n/g, "\n> ") + "\n" + hubLink); const cur = $("#c-text"); if (cur) cur.value = ""; const b = $(".tdlg-body", dlg); if (b) b.scrollTop = b.scrollHeight; }
     send.disabled = false;
   };
   send.addEventListener("click", post);
@@ -1086,6 +1108,7 @@ async function init() {
   meId = u.uid;
   db = firebase.firestore(); assets = fileStore();
   db.doc("profiles/" + u.uid).set({ name: u.displayName || u.email }).catch(() => {});
+  db.doc("config/discord").onSnapshot(s => { S.discordUrl = (s.data() || {}).url || ""; render(); }, () => {});
   db.collection("profiles").onSnapshot(s => { s.docs.forEach(d => (S.names[d.id] = d.data().name)); render(); }, () => {});
   const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
   const timer = setTimeout(() => { if (S.status === "loading") { S.status = "slow"; render(); } }, 10000);
