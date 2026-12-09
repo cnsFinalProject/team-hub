@@ -474,10 +474,21 @@ function delBtn(fn) {
 }
 const editable = () => !!db && canWrite;
 try { S.me = localStorage.getItem("hub-me") || ""; } catch (e) {}
-const meMember = () => S.members.find(p => p.id === S.me) || null;
+const meMember = () => S.members.find(p => p.id === S.me) || S.members.find(p => p.name === (S.memberOf || {})[meId]) || null;
 const isLeader = () => !!meId && (S.leaders || []).includes(meId);
 // 내 이름: 구글 계정 이름 + 팀 개요에서 고른 "본인" 팀원 이름
-const myNames = () => [S.names[meId], (meMember() || {}).name].filter(Boolean);
+const myNames = () => [S.names[meId], (S.memberOf || {})[meId], (meMember() || {}).name].filter(Boolean);
+function linkMe(name) { // 구글 계정 ↔ 팀원 이름 연결을 프로필에 저장(기기가 바뀌어도 유지)
+  (S.memberOf = S.memberOf || {})[meId] = name;
+  const m = S.members.find(p => p.name === name); if (m) { S.me = m.id; try { localStorage.setItem("hub-me", m.id); } catch (e) {} }
+  if (db && meId) db.doc("profiles/" + meId).set({ member: name }, { merge: true }).catch(() => {});
+}
+function askWhoAmI() {
+  openForm({ title: "본인 확인", submit: "확인", values: {}, fields: [
+    { name: "member", label: "팀원 목록에서 본인 이름을 골라 주세요", type: "select", options: S.members.map(p => [p.name, p.name]),
+      hint: "구글 계정 이름(" + (S.names[meId] || "") + ")이 팀원 이름과 달라 한 번만 확인합니다. 고르면 담당자·작성자로 걸린 업무를 고칠 수 있습니다. 팀 개요의 「본인 선택」에서 바꿀 수 있습니다." }],
+    onSubmit: async v => { linkMe(v.member); render(); } });
+}
 // shortcut: 화면에서만 막는다(Firestore 규칙은 팀원 전체 쓰기 허용). 악의적인 팀원까지 막으려면 규칙에 authorUid 검사를 넣는다
 const canEditTask = t => editable() && (isLeader() || t.authorUid === meId || myNames().some(n => n === t.author || names(t.assignee).includes(n)) || (!t.author && !t.assignee && !t.authorUid));
 const memberNames = () => S.members.map(p => p.name).filter(Boolean);
@@ -644,7 +655,7 @@ function myTodoPanel(m) {
   const me = meMember();
   const pick = h("select", { id: "me-pick", class: "me-pick", "aria-label": "본인 선택" }, h("option", { value: "", text: "본인 선택" }), S.members.map(p => h("option", { value: p.id, text: p.name || "이름 없음" })));
   pick.value = me ? me.id : "";
-  pick.addEventListener("change", () => { S.me = pick.value; try { localStorage.setItem("hub-me", S.me); } catch (e) {} render(); });
+  pick.addEventListener("change", () => { S.me = pick.value; try { localStorage.setItem("hub-me", S.me); } catch (e) {} const m = S.members.find(p => p.id === S.me); if (m) linkMe(m.name); render(); });
   let body;
   if (!S.members.length) body = h("div", { class: "empty", text: loadingOr("members", "팀원을 등록하고 본인을 고르면, 맡은 일과 내 파트로 들어온 요청이 여기에 모입니다.") });
   else if (!me) body = h("div", { class: "empty", text: "오른쪽에서 본인을 고르면 맡은 일과 내 파트로 들어온 요청이 여기에 모입니다. 선택은 이 브라우저에만 기억됩니다." });
@@ -816,7 +827,7 @@ function postHook(url, text) {
   fetch(url, { method: "POST", mode: "no-cors", body }).catch(() => {});
 }
 function notify(text, t) { for (const u of new Set([hookOf(t && t.part), t && t.to ? hookOf(t.to) : ""].filter(Boolean))) postHook(u, text); }
-const whoAmI = () => S.names[meId] || "누군가";
+const whoAmI = () => (S.memberOf || {})[meId] || (meMember() || {}).name || S.names[meId] || "누군가";
 const hubLink = "<" + location.origin + location.pathname + "#tasks>";
 const taskLine = t => "[" + (PARTS[t.part] || "공통") + (PARTS[t.to] ? " → " + PARTS[t.to] : "") + "] **" + (t.title || "업무") + "**" + (t.assignee ? " · 담당 " + t.assignee : "") + (t.due ? " · 기한 " + shortDate(t.due) : "");
 function notifyStatus(t, from, to) { if (from !== to) notify("🔄 " + taskLine(t) + "\n" + (TSTATUS[from] || "할 일") + " → **" + TSTATUS[to] + "** (" + whoAmI() + ")\n" + hubLink, t); }
@@ -1151,6 +1162,7 @@ function render() {
   $("#main").replaceChildren(...top, ...view);
   window.scrollTo(0, y);
   if (S.taskOpen) renderTaskDlg();
+  if (!S.askedMe && editable() && meId && S.profilesLoaded && S.loaded.members && S.members.length && !$("#dlg").open && !S.members.some(p => myNames().includes(p.name))) { S.askedMe = true; askWhoAmI(); }
 }
 function route() { const id = location.hash.slice(1); S.tab = TABS.some(t => t[0] === id) ? id : "overview"; render(); }
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
@@ -1170,10 +1182,10 @@ async function init() {
   btn.textContent = "로그아웃 · " + (u.displayName || u.email);
   meId = u.uid;
   db = firebase.firestore(); assets = fileStore();
-  db.doc("profiles/" + u.uid).set({ name: u.displayName || u.email }).catch(() => {});
+  db.doc("profiles/" + u.uid).set({ name: u.displayName || u.email }, { merge: true }).catch(() => {}); // merge: 연결해 둔 팀원 이름을 지우지 않게
   db.doc("config/roles").onSnapshot(s => { S.leaders = (s.data() || {}).leaders || []; render(); }, () => {});
   db.doc("config/discord").onSnapshot(s => { S.discord = s.data() || {}; render(); }, () => {});
-  db.collection("profiles").onSnapshot(s => { s.docs.forEach(d => (S.names[d.id] = d.data().name)); render(); }, () => {});
+  db.collection("profiles").onSnapshot(s => { S.memberOf = S.memberOf || {}; s.docs.forEach(d => { S.names[d.id] = d.data().name; if (d.data().member) S.memberOf[d.id] = d.data().member; }); S.profilesLoaded = true; render(); }, () => {});
   const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
   const timer = setTimeout(() => { if (S.status === "loading") { S.status = "slow"; render(); } }, 10000);
   const got = k => { S.loaded[k] = true; if (keys.every(x => S.loaded[x])) { clearTimeout(timer); S.status = "ready"; } render(); };
