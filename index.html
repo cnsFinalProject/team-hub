@@ -76,6 +76,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 .facts{display:grid;grid-template-columns:120px 1fr;gap:10px 16px;margin:0}
 .facts dt{color:var(--muted);font-size:14px}
 .facts dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch}
+.facts a{color:var(--accent);text-decoration:underline}
 .glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .glance a{background:var(--surface);border:1px solid transparent;border-radius:var(--r);padding:16px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:4px}
 .glance a:hover{border-color:var(--accent)}
@@ -801,7 +802,7 @@ function viewOverview() {
   out.push(panel("프로젝트", editable() && [h("button", { class: "btn", type: "button", text: discordOn() ? "디스코드 알림 켜짐" : "디스코드 알림 설정", onclick: editDiscord }), h("button", { class: "btn", type: "button", text: hasOv ? "수정" : "작성", onclick: editOverview })],
     hasOv ? h("div", { class: "panel-body" }, h("dl", { class: "facts" },
       [["팀", o.team], ["프로젝트", o.project], ["목표", o.goal], ["기간", (toDate(o.start) || toDate(o.end)) ? (fmtDate(o.start) || "?") + " ~ " + (fmtDate(o.end) || "?") : ""], ["소개", o.description]]
-        .filter(x => x[1]).map(x => [h("dt", { text: x[0] }), h("dd", { text: x[1] })])))
+        .filter(x => x[1]).map(x => [h("dt", { text: x[0] }), h("dd", null, linkify(x[1]))])))
       : h("div", { class: "empty", text: loadingOr("ov", "팀 이름, 프로젝트 목표, 기간을 적어 두면 여기에 표시됩니다.") })));
 
   out.push(panel("팀원 " + (S.members.length || ""), editable() && h("button", { class: "btn", type: "button", text: "팀원 추가", onclick: () => editMember() }),
@@ -850,6 +851,8 @@ function editOverview() {
     { name: "description", label: "소개", type: "textarea", rows: 5, placeholder: "배경, 범위, 사용 기술, 저장소 주소 등" }],
     onSubmit: async v => { await db.doc("hub/overview").set({ ...v, updatedAt: Date.now() }); log("프로젝트 정보 수정"); } });
 }
+// 글 속 http(s) 주소를 새 창 링크로 바꾼다 (나머지는 글자 그대로)
+const linkify = t => String(t).split(/(https?:\/\/[^\s<>"']+)/).map((p, i) => i % 2 ? h("a", { href: p.replace(/[.,)\]]+$/, ""), target: "_blank", rel: "noopener", text: p }) : p);
 function editMember(p) {
   openForm({ title: p ? "팀원 수정" : "팀원 추가", values: p || { part: "fe" }, fields: [
     { name: "name", label: "이름", required: true, half: true }, { name: "part", label: "파트", type: "select", half: true, options: Object.entries(PARTS) },
