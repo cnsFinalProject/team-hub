@@ -147,6 +147,16 @@ tr.phase .gantt .track{background:var(--line)}
 .task .open:hover{color:var(--accent)}
 .task .open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .task .by{font-size:11px;color:var(--muted)}
+.doc button.info{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;border-radius:10px;padding:4px 6px;margin:-4px -6px}
+.doc button.info:hover .title{color:var(--accent);text-decoration:underline}
+.doc button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.doc-detail h3{margin:0 0 14px}
+.doc-detail dl{display:grid;grid-template-columns:64px 1fr;gap:8px 14px;margin:0 0 18px;font-size:14px}
+.doc-detail dt{color:var(--muted);font-weight:700}.doc-detail dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.confirm{width:min(400px,92vw);padding:22px}
+.confirm-msg{white-space:pre-line;font-size:15px;line-height:1.6;margin:0 0 18px;font-weight:700}
+.btn.danger{background:var(--crit);color:#fff;box-shadow:0 3px 0 #6E1D15;border-color:transparent}
+.btn.danger:hover{filter:brightness(1.08)}
 .viewer{width:min(980px,94vw);max-height:90vh;padding:0;display:none;flex-direction:column}
 .viewer[open]{display:flex}
 .viewer-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(#EEF1E1,#E3E7D2)}
@@ -484,12 +494,20 @@ function errMsg(e) {
   return "일시적인 문제로 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 }
 async function run(fn) { try { await fn(); return true; } catch (e) { toast(errMsg(e)); return false; } }
-function delBtn(fn) {
+function confirmBox(msg, ok = "삭제") { // 브라우저 기본 confirm 대신 허브 모양 확인 창
+  return new Promise(res => {
+    let c = $("#confirm"); if (!c) { c = h("dialog", { id: "confirm", class: "confirm" }); document.body.append(c); }
+    c.replaceChildren(h("p", { class: "confirm-msg", text: msg }), h("div", { class: "form-foot" },
+      h("button", { class: "btn", type: "button", text: "취소", onclick: () => c.close("no") }),
+      h("button", { class: "btn danger", type: "button", text: ok, onclick: () => c.close("yes") })));
+    c.returnValue = ""; c.addEventListener("close", () => res(c.returnValue === "yes"), { once: true }); c.showModal();
+  });
+}
+function delBtn(fn, what) {
   const b = h("button", { class: "btn ghost", type: "button", text: "삭제" });
-  let armed = false, t;
   b.addEventListener("click", async () => {
-    if (!armed) { armed = true; b.textContent = "정말 삭제"; b.classList.add("armed"); t = setTimeout(() => { armed = false; b.textContent = "삭제"; b.classList.remove("armed"); }, 3000); return; }
-    clearTimeout(t); b.disabled = true; await run(fn);
+    if (!(await confirmBox((what ? "「" + what + "」을(를) " : "") + "정말 삭제하시겠어요?\n삭제하면 되돌릴 수 없습니다."))) return;
+    b.disabled = true; await run(fn); b.disabled = false;
   });
   return b;
 }
@@ -768,62 +786,76 @@ function viewDocs() {
   }));
   const rows = list.map(d => {
     const url = docUrl(d);
-    const ct = d.contentType || "", canPreview = d.assetId && !d.assetId.startsWith("fs:") && (/^image\/|^video\//.test(ct) || /^text\/|json$/.test(ct));
-    const open = S.previewId === d.id;
-    let pv = null;
-    if (open && canPreview) {
-      if (ct.startsWith("image/")) pv = h("div", { class: "preview" }, h("img", { src: url, alt: d.title || "" }));
-      else if (ct.startsWith("video/")) pv = h("div", { class: "preview" }, h("video", { src: url, controls: true }));
-      else pv = h("div", { class: "preview" }, h("pre", { text: S.previewText[d.id] ?? "불러오는 중…" }));
-    }
     return h("div", { class: "doc" },
       h("div", { class: "ftype", text: d.assetId ? (extOf(d.fileName) || "file").slice(0, 4) : "link" }),
-      h("div", { class: "info" },
+      h("button", { class: "info", type: "button", title: "자세히 · 수정 · 삭제", onclick: () => docDetail(d) },
         h("div", { class: "title" }, d.title || d.fileName || "제목 없음", h("span", { class: "tag", text: d.category || "기타" })),
-        h("div", { class: "meta", text: [d.assetId ? d.fileName : "외부 링크", fmtSize(d.size), d.createdAt && fmtDate(iso(new Date(d.createdAt))) + " 등록"].filter(Boolean).join(" · ") }),
+        h("div", { class: "meta", text: [d.assetId ? d.fileName : "외부 링크", fmtSize(d.size), d.createdAt && fmtDate(iso(new Date(d.createdAt))) + " 등록", d.updatedAt && fmtDate(iso(new Date(d.updatedAt))) + " 수정"].filter(Boolean).join(" · ") }),
         d.note && h("div", { class: "note", text: d.note })),
-      h("div", { class: "row-actions" },
-        canPreview && h("button", { class: "btn", type: "button", text: open ? "미리보기 닫기" : "미리보기", onclick: () => togglePreview(d, url) }),
-        url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: d.assetId ? (/^(application\/pdf|image\/|video\/|text\/)|json$/.test(ct) ? "파일 열기" : "내려받기") : "링크 열기" }),
-        editable() && delBtn(async () => { await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || "")); notifyTo("doc", "🗑️ 문서 삭제 [" + (d.category || "기타") + "] **" + (d.title || "") + "** (" + whoAmI() + ")"); if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} } })),
-      pv);
+      h("div", { class: "row-actions" }, url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: openLabel(d) })));
   });
   return [panel("문서", [editable() && h("button", { class: "btn primary", type: "button", text: "문서 등록", onclick: addDoc })],
     h("div", { class: "panel-body", style: "border-bottom:1px solid var(--line)" }, head),
     rows.length ? h("div", null, rows) : h("div", { class: "empty", text: loadingOr("docs", S.docCat === "전체" ? "API 명세서, 기능명세서, 수행계획서 같은 문서를 등록하면 여기에 모입니다." : "이 분류에 등록된 문서가 없습니다.") }))];
 }
-async function togglePreview(d, url) {
-  if (S.previewId === d.id) { S.previewId = null; render(); return; }
-  S.previewId = d.id; render();
-  if (/^text\/|json$/.test(d.contentType || "") && S.previewText[d.id] === undefined) {
-    try {
-      const r = await fetch(url); if (!r.ok) throw 0; let t = await r.text();
-      if (/json$/.test(d.contentType)) { try { t = JSON.stringify(JSON.parse(t), null, 2); } catch (e) {} }
-      S.previewText[d.id] = t.length > 200000 ? t.slice(0, 200000) + "\n\n… (이후 생략, 새 탭에서 전체 보기)" : t;
-    } catch (e) { S.previewText[d.id] = "파일을 불러오지 못했습니다. 새 탭에서 열어 보세요."; }
-    render();
-  }
-}
-function addDoc() {
-  const fields = [];
-  if (assets) fields.push({ name: "file", label: "파일", type: "file", hint: "PDF, 이미지, 엑셀, 워드, 한글, ERD 등 어떤 파일이든 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
-  fields.push({ name: "link", label: assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: assets ? "구글 드라이브, 노션, GitHub 등 외부 문서 주소" : "파일은 구글 드라이브·GitHub 등에 올린 뒤 그 주소를 등록하세요." });
+// 같은 내용의 파일을 또 올리지 않도록 SHA-256을 같이 저장해 비교한다
+async function sha256(buf) { const d = await crypto.subtle.digest("SHA-256", buf); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+function docForm(d) { // d가 있으면 수정: 제목·분류·메모를 고치거나 파일(링크)을 새것으로 바꾼다
+  const isFile = d ? !!d.assetId : null, fields = [];
+  if (assets && isFile !== false) fields.push({ name: "file", label: d ? "새 파일로 바꾸기 (선택)" : "파일", type: "file", hint: d ? "고른 파일로 내용이 바뀌고 이전 파일은 지워집니다. 지금 파일: " + (d.fileName || "") : "PDF, 이미지, 엑셀, 워드, 한글, ERD, Markdown 등 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
+  if (isFile !== true) fields.push({ name: "link", label: d ? "링크" : assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: d ? "" : "구글 드라이브, 노션, GitHub 등 외부 문서 주소" });
   fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "분류", type: "select", half: true, options: DOC_CATS.map(c => [c, c]) }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
-  openForm({ title: "문서 등록", submit: "등록", fields, values: { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
+  openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d } : { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
     onSubmit: async v => {
-      const row = { title: v.title, category: v.category, note: v.note, createdAt: Date.now() };
+      const others = S.docs.filter(x => !d || x.id !== d.id);
+      const row = { title: v.title, category: v.category, note: v.note };
+      let oldAsset = null;
       if (v.file) {
-        const type = EXT[extOf(v.file.name)] || "application/octet-stream"; // 모르는 형식은 내려받기로만 연다
         if (v.file.size > 10 * 1048576) return "파일이 10MB를 넘습니다. 구글 드라이브에 올리고 링크로 등록해 주세요.";
-        const up = await assets.upload(v.file, { type });
-        Object.assign(row, { assetId: up.id, fileName: v.file.name, size: up.sizeBytes, contentType: up.contentType, title: v.title || v.file.name });
+        const hash = await sha256(await v.file.arrayBuffer());
+        const same = others.find(x => x.assetId && (x.hash === hash || (x.fileName === v.file.name && x.size === v.file.size)));
+        if (same) return "같은 파일이 이미 「" + (same.title || same.fileName) + "」로 올라가 있습니다. 내용을 바꾸려면 그 문서를 눌러 수정에서 새 파일로 바꿔 주세요.";
+        const sameName = !d && others.find(x => x.fileName === v.file.name);
+        if (sameName) return "같은 이름의 파일이 이미 「" + (sameName.title || sameName.fileName) + "」로 있습니다. 새 버전이면 그 문서를 눌러 수정에서 파일을 바꿔 주세요.";
+        const up = await assets.upload(v.file, { type: EXT[extOf(v.file.name)] || "application/octet-stream" }); // 모르는 형식은 내려받기로만 연다
+        Object.assign(row, { assetId: up.id, fileName: v.file.name, size: up.sizeBytes, contentType: up.contentType, hash, title: v.title || v.file.name });
+        if (d && d.assetId) oldAsset = d.assetId;
       } else if (v.link) {
         const u = safeUrl(v.link); if (!u) return "링크는 https:// 로 시작해야 합니다.";
+        const same = others.find(x => x.link === u); if (same) return "같은 링크가 이미 「" + (same.title || "") + "」로 등록돼 있습니다.";
         row.link = u; if (!row.title) row.title = u.replace(/^https:\/\//, "").slice(0, 60);
-      } else return assets ? "파일을 고르거나 링크를 입력해 주세요." : "링크를 입력해 주세요.";
-      await db.collection("docs").add(row); log("문서 등록: " + row.title);
-      notifyTo("doc", "📄 문서 등록 [" + row.category + "] **" + row.title + "**" + (row.fileName ? " · 파일 " + row.fileName : " · 링크") + (row.note ? "\n> " + row.note : "") + " (" + whoAmI() + ")\n" + linkTo("docs"));
+      } else if (!d) return assets ? "파일을 고르거나 링크를 입력해 주세요." : "링크를 입력해 주세요.";
+      if (!row.title) row.title = d ? d.title || d.fileName || "" : "";
+      if (d) {
+        await db.doc("docs/" + d.id).update({ ...row, updatedAt: Date.now(), updatedBy: whoAmI() });
+        if (oldAsset) { try { await assets.delete(oldAsset); } catch (e) {} } // 새 파일이 저장된 뒤에 이전 파일을 지운다
+        log("문서 수정: " + row.title);
+        notifyTo("doc", "✏️ 문서 수정 [" + row.category + "] **" + row.title + "**" + (oldAsset ? " · 파일 새로 올림 " + row.fileName : "") + (row.note ? "\n> " + row.note : "") + " (" + whoAmI() + ")\n" + linkTo("docs"));
+      } else {
+        await db.collection("docs").add({ ...row, createdAt: Date.now(), by: whoAmI() }); log("문서 등록: " + row.title);
+        notifyTo("doc", "📄 문서 등록 [" + row.category + "] **" + row.title + "**" + (row.fileName ? " · 파일 " + row.fileName : " · 링크") + (row.note ? "\n> " + row.note : "") + " (" + whoAmI() + ")\n" + linkTo("docs"));
+      }
     } });
+}
+const addDoc = () => docForm();
+function openLabel(d) { const ct = d.contentType || ""; return d.assetId ? (/^(application\/pdf|image\/|video\/|text\/)|json$/.test(ct) || ["md", "csv", "txt", "json"].includes(extOf(d.fileName)) ? "열기" : "내려받기") : "링크 열기"; }
+function docDetail(d) { // 문서를 누르면 뜨는 창: 열기·수정·삭제를 여기에만 둔다
+  const dlg = $("#dlg"), url = docUrl(d);
+  const rows = [["분류", d.category || "기타"], [d.assetId ? "파일" : "링크", d.assetId ? (d.fileName || "") + (d.size ? " · " + fmtSize(d.size) : "") : d.link],
+    ["등록", [d.createdAt && fmtDate(iso(new Date(d.createdAt))), d.by].filter(Boolean).join(" · ")], ["수정", d.updatedAt ? [fmtDate(iso(new Date(d.updatedAt))), d.updatedBy].filter(Boolean).join(" · ") : ""], ["메모", d.note]].filter(r => r[1]);
+  dlg.replaceChildren(h("div", { class: "doc-detail" }, h("h3", { text: d.title || d.fileName || "제목 없음" }),
+    h("dl", null, rows.map(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])),
+    h("div", { class: "form-foot" },
+      editable() && h("span", { class: "left" }, delBtn(async () => {
+        await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || ""));
+        notifyTo("doc", "🗑️ 문서 삭제 [" + (d.category || "기타") + "] **" + (d.title || "") + "** (" + whoAmI() + ")");
+        if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} }
+        dlg.close();
+      }, d.title)),
+      editable() && h("button", { class: "btn", type: "button", text: "수정", onclick: () => { dlg.close(); docForm(d); } }),
+      h("button", { class: "btn", type: "button", text: "닫기", onclick: () => dlg.close() }),
+      url && h("a", { class: "btn primary", href: url, target: "_blank", rel: "noopener", text: openLabel(d), onclick: () => dlg.close() }))));
+  dlg.showModal();
 }
 
 function viewWbs() {
