@@ -332,6 +332,9 @@ button.ev{cursor:pointer}
 .api-table table.wbs{min-width:760px}
 .api-table thead th{position:sticky;top:0;z-index:1;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
 .api-table td.ep{white-space:nowrap}
+.api-table .ep-btn{display:flex;align-items:center;width:100%;padding:4px 6px;margin:-4px -6px;border:0;border-radius:8px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.api-table button.ep-btn:hover{background:var(--accent-soft)}
+.api-table button.ep-btn:hover .path{text-decoration:underline}
 .api-table td.ep .method{display:inline-block;min-width:52px;text-align:center;margin-right:8px}
 .api-table td.ep .path{font-family:var(--font-mono);font-size:13px;white-space:normal;overflow-wrap:anywhere}
 .api-grp-row td{background:var(--sunken);padding:7px 12px;font-size:12px;color:var(--muted)}
@@ -676,7 +679,7 @@ function log(text) {
 }
 
 /* ---------- form dialog ---------- */
-function openForm({ title, fields, values = {}, submit = "저장", onSubmit, onDelete }) {
+function openForm({ title, fields, values = {}, submit = "저장", onSubmit, onDelete, delName }) {
   const dlg = $("#dlg"); dlg.replaceChildren();
   const err = h("div", { class: "form-err", role: "alert" });
   const inputs = {};
@@ -727,7 +730,7 @@ function openForm({ title, fields, values = {}, submit = "저장", onSubmit, onD
   const save = h("button", { class: "btn primary", type: "submit", text: submit });
   const form = h("form", { method: "dialog", novalidate: false },
     h("h3", { text: title }), body, err,
-    h("div", { class: "form-foot" }, onDelete && h("span", { class: "left" }, delBtn(async () => { await onDelete(); dlg.close(); })), h("button", { class: "btn", type: "button", text: "취소", onclick: () => dlg.close() }), save));
+    h("div", { class: "form-foot" }, onDelete && h("span", { class: "left" }, Object.assign(delBtn(async () => { await onDelete(); dlg.close(); }, delName), { className: "btn del" })), h("button", { class: "btn", type: "button", text: "취소", onclick: () => dlg.close() }), save));
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
     const vals = {};
@@ -1208,19 +1211,18 @@ function viewApi() {
   const rows = []; let last = null;
   for (const a of list) {
     const ag = apiGroup(a);
-    if (ag !== last) { last = ag; const inG = list.filter(x => apiGroup(x) === ag); rows.push(h("tr", { class: "api-grp-row" }, h("td", { colspan: 8 }, h("b", { text: ag }), h("span", { text: inG.length + "개 · 사용 가능 " + inG.filter(x => apiState(x)[0] === "done").length }))));
+    if (ag !== last) { last = ag; const inG = list.filter(x => apiGroup(x) === ag); rows.push(h("tr", { class: "api-grp-row" }, h("td", { colspan: 7 }, h("b", { text: ag }), h("span", { text: inG.length + "개 · 사용 가능 " + inG.filter(x => apiState(x)[0] === "done").length }))));
     }
     const s2 = apiState(a), ds = docIdsOf(a).map(id => S.docs.find(x => x.id === id)).filter(d => d && docUrl(d));
     rows.push(h("tr", { id: "apirow-" + a.id },
-      h("td", { class: "ep" }, h("span", { class: "method " + (METHODS.includes(a.method) ? a.method : ""), text: a.method || "" }), h("span", { class: "path", text: a.path || "" })),
+      h("td", { class: "ep" }, h(editable() ? "button" : "span", { class: "ep-btn", type: "button", title: editable() ? "눌러서 수정·삭제" : null, onclick: editable() ? () => editApi(a) : null }, h("span", { class: "method " + (METHODS.includes(a.method) ? a.method : ""), text: a.method || "" }), h("span", { class: "path", text: a.path || "" }))),
       h("td", { class: "name" }, a.name || "", a.note && h("div", { class: "sub", text: a.note }), ds.map(d => h("div", { class: "sub" }, h("a", { href: docUrl(d), target: "_blank", rel: "noopener", text: "명세: " + (d.title || d.fileName || "") })))),
       h("td", { text: a.owner || "" }), chk(a, "be", "백엔드 구현"), chk(a, "fe", "프론트 연동"), chk(a, "test", "테스트"),
-      h("td", null, h("span", { class: "pill " + s2[0], text: s2[1] })),
-      h("td", null, editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editApi(a) }), delBtn(async () => { await db.doc("apis/" + a.id).delete(); log("API 삭제: " + (a.method || "") + " " + (a.path || "")); })))));
+      h("td", null, h("span", { class: "pill " + s2[0], text: s2[1] }))));
   }
   return [panel("API 연동 현황", editable() && h("button", { class: "btn primary", type: "button", text: "API 추가", onclick: () => editApi() }),
     n ? bar : null,
-    rows.length ? h("div", { class: "api-table" }, h("table", { class: "wbs" }, h("thead", null, h("tr", null, ["API", "설명", "담당"].map(x => h("th", { text: x })), ["백엔드", "프론트", "테스트"].map(x => h("th", { class: "chk", text: x })), h("th", { text: "상태" }), h("th", null))), h("tbody", null, rows)))
+    rows.length ? h("div", { class: "api-table" }, h("table", { class: "wbs" }, h("thead", null, h("tr", null, ["API", "설명", "담당"].map(x => h("th", { text: x })), ["백엔드", "프론트", "테스트"].map(x => h("th", { class: "chk", text: x })), h("th", { text: "상태" }))), h("tbody", null, rows)))
       : h("div", { class: "empty", text: n ? "조건에 맞는 API가 없어요." : loadingOr("apis", "엔드포인트를 등록하고 백엔드 구현, 프론트 연동, 테스트를 체크하면 지금 어떤 API를 쓸 수 있는지 한눈에 보입니다.") }))];
 }
 function editApi(a) {
@@ -1229,6 +1231,7 @@ function editApi(a) {
     { name: "name", label: "설명", placeholder: "예: 이메일 로그인" }, { name: "owner", label: "담당", list: memberNames() },
     { name: "docIds", label: "명세 문서", type: "multi", empty: "등록된 문서가 없어요", searchHint: "문서 제목으로 검색", options: docOptions() },
     { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "변경 예정, 주의할 점 등" }],
+    delName: a && ((a.method || "") + " " + (a.path || "")).trim(), onDelete: a && (async () => { await db.doc("apis/" + a.id).delete(); log("API 삭제: " + (a.method || "") + " " + (a.path || "")); }),
     onSubmit: async v => {
       if (a) await db.doc("apis/" + a.id).set({ ...v, be: !!a.be, fe: !!a.fe, test: !!a.test, createdAt: a.createdAt || Date.now() });
       else await db.collection("apis").add({ ...v, be: false, fe: false, test: false, createdAt: Date.now() });
