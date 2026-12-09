@@ -475,6 +475,11 @@ function delBtn(fn) {
 const editable = () => !!db && canWrite;
 try { S.me = localStorage.getItem("hub-me") || ""; } catch (e) {}
 const meMember = () => S.members.find(p => p.id === S.me) || null;
+const isLeader = () => !!meId && (S.leaders || []).includes(meId);
+// 내 이름: 구글 계정 이름 + 팀 개요에서 고른 "본인" 팀원 이름
+const myNames = () => [S.names[meId], (meMember() || {}).name].filter(Boolean);
+// shortcut: 화면에서만 막는다(Firestore 규칙은 팀원 전체 쓰기 허용). 악의적인 팀원까지 막으려면 규칙에 authorUid 검사를 넣는다
+const canEditTask = t => editable() && (isLeader() || t.authorUid === meId || myNames().some(n => n === t.author || names(t.assignee).includes(n)) || (!t.author && !t.assignee && !t.authorUid));
 const memberNames = () => S.members.map(p => p.name).filter(Boolean);
 const names = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean); // 여러 명은 "가, 나"로 저장
 const docUrl = d => (d.assetId ? (d.assetId.startsWith("fs:") ? "#file:" + d.assetId.slice(3) : encodeURI(d.assetId)) : safeUrl(d.link)); // fs: = Firestore에 올린 파일
@@ -856,13 +861,13 @@ function viewTasks() {
       onclick: () => { S.colOpen = S.colOpen || new Set(); opened ? S.colOpen.delete(st) : S.colOpen.add(st); render(); } });
     const col = h("div", { class: "col", "data-st": st }, h("h3", null, label, h("span", { class: "n", text: items.length })),
       items.length ? [...(opened ? items : items.slice(0, limit)).map(t => {
-        const card = h("div", { class: "task" + (taskLate(t) ? " is-late" : ""), draggable: editable() ? "true" : null, "data-id": t.id },
+        const card = h("div", { class: "task" + (taskLate(t) ? " is-late" : ""), draggable: canEditTask(t) ? "true" : null, "data-id": t.id },
           h("div", { class: "line" }, partLine(t)),
           h("button", { class: "open", type: "button", text: t.title || "제목 없음", onclick: () => { S.taskOpen = t.id; renderTaskDlg(); } }),
           h("div", { class: "line" }, t.assignee && h("span", { text: t.assignee }),
             toDate(t.due) && h("span", { class: "mono" + (taskLate(t) ? " late-txt" : ""), text: "~" + shortDate(t.due) }),
             h("span", { text: "댓글 " + (cnt[t.id] || 0) }),
-            editable() && (() => { const s = h("select", { "aria-label": "상태 변경" }, Object.entries(TSTATUS).map(o => h("option", { value: o[0], text: o[1] }))); s.value = st; s.addEventListener("change", () => setTaskStatus(t, s.value)); return s; })()),
+            canEditTask(t) && (() => { const s = h("select", { "aria-label": "상태 변경" }, Object.entries(TSTATUS).map(o => h("option", { value: o[0], text: o[1] }))); s.value = st; s.addEventListener("change", () => setTaskStatus(t, s.value)); return s; })()),
           t.author && h("div", { class: "by", text: "작성 " + t.author }));
         card.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; card.classList.add("dragging"); });
         card.addEventListener("dragend", () => card.classList.remove("dragging"));
@@ -875,7 +880,9 @@ function viewTasks() {
       col.addEventListener("drop", e => {
         e.preventDefault(); col.classList.remove("drop");
         const t = S.tasks.find(x => x.id === e.dataTransfer.getData("text/plain"));
-        if (t && (TSTATUS[t.status] ? t.status : "todo") !== st) setTaskStatus(t, st);
+        if (!t || (TSTATUS[t.status] ? t.status : "todo") === st) return;
+        if (!canEditTask(t)) { toast("이 업무는 팀장, 작성자, 담당자만 옮길 수 있습니다."); return; }
+        setTaskStatus(t, st);
       });
     }
     return col;
@@ -899,7 +906,7 @@ function editWork(t, preset) {
     { name: "desc", label: "설명", type: "textarea", rows: 5, placeholder: "필요한 것, 요청·응답 형식, 참고 사항" }],
     onSubmit: async v => {
       if (t) { const { id, ...rest } = t; await db.doc("tasks/" + id).set({ ...rest, ...v, createdAt: t.createdAt || Date.now(), updatedAt: Date.now() }); notifyStatus({ ...t, ...v }, t.status, v.status); }
-      else { await db.collection("tasks").add({ ...(preset || {}), ...v, createdAt: Date.now(), updatedAt: Date.now() }); notify("🆕 업무 등록 " + taskLine(v) + " (" + whoAmI() + ")\n" + hubLink, v); }
+      else { await db.collection("tasks").add({ ...(preset || {}), ...v, authorUid: meId, createdAt: Date.now(), updatedAt: Date.now() }); notify("🆕 업무 등록 " + taskLine(v) + " (" + whoAmI() + ")\n" + hubLink, v); }
       log((t ? "업무 수정: " : "업무 등록: ") + v.title);
     } });
 }
@@ -948,14 +955,14 @@ function renderTaskDlg() {
     h("div", { class: "tdlg-head" },
       h("div", { class: "line" }, partLine(t), h("span", { class: "spacer", style: "flex:1" }), h("button", { class: "btn ghost", type: "button", text: "닫기", onclick: () => dlg.close() })),
       h("h3", { text: t.title || "제목 없음" }),
-      h("div", { class: "line" }, editable() ? sel : h("span", { class: "tag", text: TSTATUS[st] }),
+      h("div", { class: "line" }, canEditTask(t) ? sel : h("span", { class: "tag", text: TSTATUS[st] }),
         t.author && h("span", { text: "작성 " + t.author }),
         t.assignee && h("span", { text: "담당 " + t.assignee }),
         toDate(t.due) && h("span", { class: taskLate(t) ? "late-txt" : "", text: "기한 " + fmtDate(t.due, true) + (taskLate(t) ? " · 지남" : "") }),
         t.ref && h("span", { class: "mono", text: t.ref }),
         h("span", { style: "flex:1" }),
-        editable() && h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => { dlg.close(); editWork(t); } }),
-        editable() && delBtn(async () => { await db.doc("tasks/" + t.id).delete(); log("업무 삭제: " + (t.title || "")); for (const c of cs) { try { await db.doc("taskComments/" + c.id).delete(); } catch (e) {} } }))),
+        canEditTask(t) && h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => { dlg.close(); editWork(t); } }),
+        canEditTask(t) && delBtn(async () => { await db.doc("tasks/" + t.id).delete(); log("업무 삭제: " + (t.title || "")); for (const c of cs) { try { await db.doc("taskComments/" + c.id).delete(); } catch (e) {} } }))),
     body,
     editable() && h("div", { class: "reply" }, psel, ta, send)));
   if (!dlg.open) dlg.showModal();
@@ -1164,6 +1171,7 @@ async function init() {
   meId = u.uid;
   db = firebase.firestore(); assets = fileStore();
   db.doc("profiles/" + u.uid).set({ name: u.displayName || u.email }).catch(() => {});
+  db.doc("config/roles").onSnapshot(s => { S.leaders = (s.data() || {}).leaders || []; render(); }, () => {});
   db.doc("config/discord").onSnapshot(s => { S.discord = s.data() || {}; render(); }, () => {});
   db.collection("profiles").onSnapshot(s => { s.docs.forEach(d => (S.names[d.id] = d.data().name)); render(); }, () => {});
   const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
