@@ -274,6 +274,27 @@ button.ev{cursor:pointer}
 .fchip[aria-pressed="true"] .ev.meet{box-shadow:inset 0 0 0 1px #fff}
 .pick{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
 .pick .fchip{box-shadow:inset 0 0 0 1px var(--line)}
+.mp-tokens{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px;margin-bottom:8px;font-size:13px}
+.mp-token{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;max-width:100%}
+.mp-token b{font-family:var(--font-mono);font-size:10px;opacity:.75}
+.mp-token button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px}
+.mp-token button:hover{background:rgba(255,255,255,.25)}
+.mp-token button:focus-visible{outline:2px solid #fff}
+.mp-groups{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.mp-groups .fchip{height:28px;font-size:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.mp-list{max-height:228px;overflow-y:auto;border:1px solid var(--field);border-radius:14px;padding:4px;background:#fff;margin-top:8px}
+.mp-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:6px 10px;border-radius:10px;cursor:pointer;font-size:13px}
+.mp-row:hover{background:var(--sunken)}
+.mp-row[aria-pressed="true"]{background:var(--accent-soft)}
+.mp-row[hidden]{display:none}
+.mp-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mp-row .method{min-width:44px;text-align:center;flex:none}
+.mp-check{flex:none;width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--field);display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;background:#fff}
+.mp-row[aria-pressed="true"] .mp-check{background:var(--accent);box-shadow:none}
+.mp-row[aria-pressed="true"] .mp-check::after{content:"✓"}
+.mp-label{font-weight:500;overflow-wrap:anywhere}
+.mp-sub{margin-left:auto;padding-left:8px;color:var(--muted);font-size:12px;text-align:right}
+.mp-empty{padding:14px 10px;font-size:13px}
 .fchip small{font-size:11px;opacity:.7;font-weight:700}
 .fchip:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:#D9DDC6}
@@ -296,6 +317,26 @@ button.ev{cursor:pointer}
 .dlist code{font-family:var(--font-mono);font-size:12px;background:var(--sunken);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-right:8px;white-space:nowrap}
 .links{display:flex;gap:8px;flex-wrap:wrap}
 .links .btn{gap:8px}
+/* API 현황: 도구 막대는 표 위에 고정, 표는 정해진 높이 안에서만 스크롤하고 머리줄은 붙어 있음 */
+.api-bar{display:flex;flex-direction:column;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.api-bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.api-bar .task-q{flex:1 1 280px}
+.api-grp{height:36px;border:1px solid var(--field);border-radius:999px;padding:0 12px;background:#fff;font:inherit;font-size:13px;color:var(--ink)}
+.api-n{margin-left:auto;font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.api-table{max-height:calc(100vh - 320px);min-height:280px;overflow:auto}
+.api-progs{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+.api-prog{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:700}
+.api-prog .track{width:72px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.api-prog .track span{display:block;height:100%;background:var(--accent);border-radius:99px}
+.api-prog .v{font-variant-numeric:tabular-nums;color:var(--ink)}
+.api-table table.wbs{min-width:760px}
+.api-table thead th{position:sticky;top:0;z-index:1;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
+.api-table td.ep{white-space:nowrap}
+.api-table td.ep .method{display:inline-block;min-width:52px;text-align:center;margin-right:8px}
+.api-table td.ep .path{font-family:var(--font-mono);font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.api-grp-row td{background:var(--sunken);padding:7px 12px;font-size:12px;color:var(--muted)}
+.api-grp-row b{color:var(--ink);font-size:13px;margin-right:10px}
+.api-table tr:target td{background:var(--accent-soft)}
 .meet-body li{margin-bottom:2px}
 
 /* meetings */
@@ -651,11 +692,32 @@ function openForm({ title, fields, values = {}, submit = "저장", onSubmit, onD
         const a = names(input.value), i = a.indexOf(n); if (i < 0) a.push(n); else a.splice(i, 1); input.value = a.join(", "); sync(); } })));
       input.addEventListener("input", sync); sync();
     }
-    else if (f.type === "multi") { // 칩을 눌러 여러 개 고르기, 값은 id 목록
-      const picked = new Set(values[f.name] || []);
-      input = h("div", { id, class: "pick", role: "group", "aria-label": f.label }, f.options.length ? f.options.map(([v, l]) => h("button", { type: "button", class: "fchip", text: l, "aria-pressed": String(picked.has(v)),
-        onclick: e => { picked.has(v) ? picked.delete(v) : picked.add(v); e.currentTarget.setAttribute("aria-pressed", String(picked.has(v))); } })) : h("span", { class: "muted", text: f.empty || "고를 항목이 없어요" }));
-      input.picked = picked;
+    else if (f.type === "multi") { // 고른 것은 위에 토큰, 아래는 검색·묶음으로 거르는 목록(높이 고정이라 항목이 많아도 창이 안 길어짐). 값은 id 목록
+      const byV = new Map(f.options.map(o => [o.v, o]));
+      const picked = new Set((values[f.name] || []).filter(v => byV.has(v))); // 지운 문서·API는 뺌
+      const groups = [...new Set(f.options.map(o => o.group).filter(Boolean))];
+      let grp = "all";
+      const tokens = h("div", { class: "mp-tokens", "aria-live": "polite" });
+      const q = h("input", { type: "search", class: "mp-q", placeholder: f.searchHint || "검색", "aria-label": f.label + " 검색" });
+      const tabs = groups.length > 1 && f.options.length > 6 && h("div", { class: "mp-groups", role: "group", "aria-label": f.label + " 묶음" }, ["all", ...groups].map(g => h("button", { type: "button", class: "fchip", "data-g": g,
+        text: (g === "all" ? "전체" : g) + " " + (g === "all" ? f.options.length : f.options.filter(o => o.group === g).length), onclick: () => { grp = g; sync(); } })));
+      const rows = f.options.map(o => h("button", { type: "button", class: "mp-row", "data-v": o.v, "data-s": [o.badge, o.label, o.sub, o.group].join(" ").toLowerCase(),
+        onclick: () => { picked.has(o.v) ? picked.delete(o.v) : picked.add(o.v); sync(); } },
+        h("span", { class: "mp-check", "aria-hidden": "true" }), o.badge && h("span", { class: "method " + o.badge, text: o.badge }), h("span", { class: "mp-label", text: o.label }), o.sub && h("span", { class: "mp-sub", text: o.sub })));
+      const empty = h("div", { class: "mp-empty muted" });
+      input = h("div", { id, class: "mp-list", role: "group", "aria-label": f.label }, rows, empty);
+      const sync = () => {
+        tokens.replaceChildren(...(picked.size ? [...picked].map(v => { const o = byV.get(v); return h("span", { class: "mp-token" }, o.badge && h("b", { text: o.badge }), o.label,
+          h("button", { type: "button", "aria-label": o.label + " 빼기", title: "빼기", text: "✕", onclick: () => { picked.delete(v); sync(); } })); }) : [h("span", { class: "muted", text: "고른 항목이 없어요" })]));
+        const s = q.value.trim().toLowerCase(); let n = 0;
+        for (const r of rows) { const o = byV.get(r.dataset.v), show = (grp === "all" || o.group === grp) && (!s || r.dataset.s.includes(s)); r.hidden = !show; n += show; r.setAttribute("aria-pressed", String(picked.has(o.v))); }
+        if (tabs) for (const b of tabs.children) b.setAttribute("aria-pressed", String(b.dataset.g === grp));
+        empty.hidden = n > 0; empty.textContent = f.options.length ? "맞는 항목이 없어요" : (f.empty || "고를 항목이 없어요");
+      };
+      q.addEventListener("input", sync);
+      q.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); }); // 검색 중 Enter로 폼이 저장되지 않게
+      extra = h("div", { class: "mp" }, tokens, f.options.length > 6 && q, tabs);
+      input.picked = picked; sync();
     }
     else { input = h("input", { id, type: f.type || "text", placeholder: f.placeholder, min: f.min, max: f.max, step: f.step, list: f.list ? "dl-" + f.name : null }); input.value = values[f.name] ?? ""; }
     if (f.required) input.required = true;
@@ -1031,9 +1093,9 @@ function editWork(t, preset) {
     { name: "assignee", label: "담당자", type: "people" }, { name: "due", label: "기한", type: "date", half: true },
     { name: "status", label: "상태", type: "select", half: true, options: Object.entries(TSTATUS) },
     { name: "author", label: "작성자", half: true, list: memberNames(), placeholder: "업무를 올린 사람" }, { name: "wbsId", label: "WBS 작업", type: "select", half: true, options: [["", "없음"], ...S.wbs.slice().sort(codeCmp).map(r => [r.id, (r.code || "") + " " + (r.name || "")])] },
-    { name: "apiIds", label: "관련 API", type: "multi", empty: "API 현황에 등록된 API가 없어요", options: S.apis.slice().sort((a, b) => (a.path || "").localeCompare(b.path || "")).map(a => [a.id, (a.method || "") + " " + (a.path || "")]) },
+    { name: "apiIds", label: "관련 API", type: "multi", empty: "API 현황에 등록된 API가 없어요", searchHint: "경로·설명으로 검색 (예: auth, 로그인)", options: apiOptions() },
     { name: "ref", label: "관련 화면 · 기타", placeholder: "목록에 없는 API나 화면 ID. 예: S03 로그인, POST /auth/login" },
-    { name: "docIds", label: "관련 문서", type: "multi", empty: "등록된 문서가 없어요", options: S.docs.map(d => [d.id, d.title || d.fileName || "제목 없음"]) },
+    { name: "docIds", label: "관련 문서", type: "multi", empty: "등록된 문서가 없어요", searchHint: "문서 제목으로 검색", options: docOptions() },
     { name: "desc", label: "설명", type: "textarea", rows: 5, placeholder: "필요한 것, 요청·응답 형식, 참고 사항" }],
     onSubmit: async v => {
       if (t) { const { id, docId, ...rest } = t; await db.doc("tasks/" + id).set({ ...rest, ...v, createdAt: t.createdAt || Date.now(), updatedAt: Date.now() }); notifyStatus({ ...t, ...v }, t.status, v.status); }
@@ -1075,7 +1137,7 @@ function renderTaskDlg() {
   const body = h("div", { class: "tdlg-body" },
     t.desc ? h("div", { class: "desc", text: t.desc }) : h("div", { class: "muted", text: "설명이 없습니다." }),
     (ldocs.length || lapis.length || lwbs) && h("div", { class: "links" },
-      lapis.map(a => { const st = apiState(a); return h("a", { class: "btn", href: "#api", onclick: () => { dlg.close(); setTimeout(() => { const r = document.getElementById("apirow-" + a.id); if (r) r.scrollIntoView({ block: "center" }); }, 100); } },
+      lapis.map(a => { const st = apiState(a); return h("a", { class: "btn", href: "#api", onclick: () => { dlg.close(); S.apiSt = "all"; S.apiGrp = "all"; S.apiQ = ""; setTimeout(() => { const r = document.getElementById("apirow-" + a.id); if (r) r.scrollIntoView({ block: "center" }); }, 100); } },
         h("span", { class: "mono", text: (a.method || "") + " " + (a.path || "") }), h("span", { class: "pill " + st[0], text: st[1] })); }),
       ldocs.map(d => h("a", { class: "btn", href: docUrl(d), target: "_blank", rel: "noopener", text: "문서 · " + (d.title || d.fileName || "") })),
       lwbs && h("a", { class: "btn", href: "#wbs", text: "WBS " + (lwbs.code || "") + " " + (lwbs.name || ""), onclick: () => dlg.close() })),
@@ -1115,31 +1177,57 @@ async function resolveNames() {
 }
 
 function apiState(a) { return a.be && a.fe && a.test ? ["done", "사용 가능"] : a.be && a.fe ? ["hold", "테스트 필요"] : a.be ? ["doing", "연동 가능"] : ["", "구현 전"]; }
+const apiGroup = a => { const m = String(a.path || "").match(/^\/(admin\/)?(?:api\/)?([^/?{]+)/); return m ? (m[1] ? "admin" : m[2]) : "기타"; }; // 경로 첫 마디로 묶음
+const apiCmp = (a, b) => apiGroup(a).localeCompare(apiGroup(b)) || (a.path || "").localeCompare(b.path || "") || METHODS.indexOf(a.method) - METHODS.indexOf(b.method);
+const apiOptions = () => S.apis.slice().sort(apiCmp).map(a => ({ v: a.id, badge: METHODS.includes(a.method) ? a.method : "", label: a.path || "", sub: a.name, group: apiGroup(a) }));
+const docOptions = () => S.docs.map(d => ({ v: d.id, label: d.title || d.fileName || "제목 없음", group: d.category || "기타" }));
+const APIST = [["all", "전체"], ["", "구현 전"], ["doing", "연동 가능"], ["hold", "테스트 필요"], ["done", "사용 가능"]];
 function viewApi() {
-  const list = S.apis.slice().sort((a, b) => (a.path || "").localeCompare(b.path || "") || METHODS.indexOf(a.method) - METHODS.indexOf(b.method));
-  const n = list.length, c = k => list.filter(a => a[k]).length;
-  const tile = (k, v, d) => h("a", { href: "#api" }, h("span", { class: "k", text: k }), h("span", { class: "v", text: v }), d && h("span", { class: "d", text: d }));
-  const glance = h("div", { class: "glance" }, tile("백엔드 구현", c("be") + " / " + n), tile("프론트 연동", c("fe") + " / " + n), tile("테스트 완료", c("test") + " / " + n),
-    tile("사용 가능", list.filter(a => a.be && a.fe && a.test).length + " / " + n, "세 단계를 모두 마친 API"));
+  const all = S.apis.slice().sort(apiCmp);
+  const n = all.length, c = k => all.filter(a => a[k]).length;
+  // 진행 막대: 큰 숫자 카드 대신 도구 막대 안에 얇게 넣어 표가 한 화면에 들어오게
+  const bar1 = (k, v) => h("div", { class: "api-prog" }, h("span", { class: "k", text: k }), h("span", { class: "track" }, h("span", { style: "width:" + (n ? v / n * 100 : 0) + "%" })), h("span", { class: "v", text: v + "/" + n }));
+  const prog = h("div", { class: "api-progs" }, bar1("백엔드", c("be")), bar1("프론트", c("fe")), bar1("테스트", c("test")));
+  const st = APIST.some(x => x[0] === S.apiSt) ? S.apiSt : "all", groups = [...new Set(all.map(apiGroup))], g = groups.includes(S.apiGrp) ? S.apiGrp : "all", q = (S.apiQ || "").trim().toLowerCase();
+  const inGrp = a => g === "all" || apiGroup(a) === g;
+  const list = all.filter(a => inGrp(a) && (st === "all" || apiState(a)[0] === st) && (!q || [a.method, a.path, a.name, a.owner, a.note].some(x => String(x || "").toLowerCase().includes(q))));
+  // 도구 막대: 검색 · 상태 · 묶음. 검색은 한글 조합 중엔 다시 그리지 않고, 다시 그린 뒤 포커스를 돌려준다(업무 검색과 같은 방식)
+  const search = h("input", { id: "api-q", type: "search", class: "task-q", placeholder: "API 검색 (경로·설명·담당·메모)", "aria-label": "API 검색" });
+  search.value = S.apiQ || "";
+  const apply = () => { S.apiQ = search.value; render(); const el = $("#api-q"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+  search.addEventListener("input", e => { if (!e.isComposing) apply(); });
+  search.addEventListener("compositionend", apply);
+  const stChips = h("div", { class: "chips", role: "group", "aria-label": "상태" }, APIST.map(([k, label]) => { const cnt = all.filter(a => inGrp(a) && (k === "all" || apiState(a)[0] === k)).length;
+    return h("button", { class: "chip", type: "button", "aria-pressed": String(st === k), text: label + " " + cnt, onclick: () => { S.apiSt = k; render(); } }); }));
+  const grpSel = h("select", { class: "api-grp", "aria-label": "묶음" }, h("option", { value: "all", text: "묶음 전체 " + n }), groups.map(x => h("option", { value: x, text: x + " " + all.filter(a => apiGroup(a) === x).length })));
+  grpSel.value = g; grpSel.addEventListener("change", () => { S.apiGrp = grpSel.value; render(); });
+  const reset = (st !== "all" || g !== "all" || q) && h("button", { class: "btn ghost", type: "button", text: "조건 지우기", onclick: () => { S.apiSt = "all"; S.apiGrp = "all"; S.apiQ = ""; render(); } });
+  const bar = h("div", { class: "api-bar" }, h("div", { class: "row" }, search, grpSel, reset, h("span", { class: "api-n", text: list.length === n ? n + "개" : list.length + " / " + n + "개" })), h("div", { class: "row" }, stChips, prog));
   const chk = (a, k, label) => { const cb = h("input", { type: "checkbox", id: "api-" + k + "-" + a.id, "aria-label": label, disabled: !editable() }); cb.checked = !!a[k];
     cb.addEventListener("change", () => run(async () => { await db.doc("apis/" + a.id).update({ [k]: cb.checked }); log("API " + (a.method || "") + " " + (a.path || "") + ": " + label + (cb.checked ? " 완료" : " 해제")); })); return h("td", { class: "chk" }, cb); };
-  const rows = list.map(a => { const st = apiState(a), ds = docIdsOf(a).map(id => S.docs.find(x => x.id === id)).filter(d => d && docUrl(d));
-    return h("tr", { id: "apirow-" + a.id }, h("td", null, h("span", { class: "method " + (METHODS.includes(a.method) ? a.method : ""), text: a.method || "" })),
-      h("td", { class: "path", text: a.path || "" }),
+  const rows = []; let last = null;
+  for (const a of list) {
+    const ag = apiGroup(a);
+    if (ag !== last) { last = ag; const inG = list.filter(x => apiGroup(x) === ag); rows.push(h("tr", { class: "api-grp-row" }, h("td", { colspan: 8 }, h("b", { text: ag }), h("span", { text: inG.length + "개 · 사용 가능 " + inG.filter(x => apiState(x)[0] === "done").length }))));
+    }
+    const s2 = apiState(a), ds = docIdsOf(a).map(id => S.docs.find(x => x.id === id)).filter(d => d && docUrl(d));
+    rows.push(h("tr", { id: "apirow-" + a.id },
+      h("td", { class: "ep" }, h("span", { class: "method " + (METHODS.includes(a.method) ? a.method : ""), text: a.method || "" }), h("span", { class: "path", text: a.path || "" })),
       h("td", { class: "name" }, a.name || "", a.note && h("div", { class: "sub", text: a.note }), ds.map(d => h("div", { class: "sub" }, h("a", { href: docUrl(d), target: "_blank", rel: "noopener", text: "명세: " + (d.title || d.fileName || "") })))),
       h("td", { text: a.owner || "" }), chk(a, "be", "백엔드 구현"), chk(a, "fe", "프론트 연동"), chk(a, "test", "테스트"),
-      h("td", null, h("span", { class: "pill " + st[0], text: st[1] })),
-      h("td", null, editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editApi(a) }), delBtn(async () => { await db.doc("apis/" + a.id).delete(); log("API 삭제: " + (a.method || "") + " " + (a.path || "")); }))));
-  });
-  return [glance, panel("API 연동 현황", editable() && h("button", { class: "btn primary", type: "button", text: "API 추가", onclick: () => editApi() }),
-    rows.length ? h("div", { class: "scroll" }, h("table", { class: "wbs" }, h("thead", null, h("tr", null, ["메서드", "경로", "설명", "담당"].map(x => h("th", { text: x })), ["백엔드 구현", "프론트 연동", "테스트"].map(x => h("th", { class: "chk", text: x })), h("th", { text: "상태" }), h("th", null))), h("tbody", null, rows)))
-      : h("div", { class: "empty", text: loadingOr("apis", "엔드포인트를 등록하고 백엔드 구현, 프론트 연동, 테스트를 체크하면 지금 어떤 API를 쓸 수 있는지 한눈에 보입니다.") }))];
+      h("td", null, h("span", { class: "pill " + s2[0], text: s2[1] })),
+      h("td", null, editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editApi(a) }), delBtn(async () => { await db.doc("apis/" + a.id).delete(); log("API 삭제: " + (a.method || "") + " " + (a.path || "")); })))));
+  }
+  return [panel("API 연동 현황", editable() && h("button", { class: "btn primary", type: "button", text: "API 추가", onclick: () => editApi() }),
+    n ? bar : null,
+    rows.length ? h("div", { class: "api-table" }, h("table", { class: "wbs" }, h("thead", null, h("tr", null, ["API", "설명", "담당"].map(x => h("th", { text: x })), ["백엔드", "프론트", "테스트"].map(x => h("th", { class: "chk", text: x })), h("th", { text: "상태" }), h("th", null))), h("tbody", null, rows)))
+      : h("div", { class: "empty", text: n ? "조건에 맞는 API가 없어요." : loadingOr("apis", "엔드포인트를 등록하고 백엔드 구현, 프론트 연동, 테스트를 체크하면 지금 어떤 API를 쓸 수 있는지 한눈에 보입니다.") }))];
 }
 function editApi(a) {
   openForm({ title: a ? "API 수정" : "API 추가", values: a ? { ...a, docIds: docIdsOf(a) } : { method: "GET" }, fields: [
     { name: "method", label: "메서드", type: "select", half: true, options: METHODS.map(x => [x, x]) }, { name: "path", label: "경로", required: true, half: true, placeholder: "/auth/login" },
     { name: "name", label: "설명", placeholder: "예: 이메일 로그인" }, { name: "owner", label: "담당", list: memberNames() },
-    { name: "docIds", label: "명세 문서", type: "multi", empty: "등록된 문서가 없어요", options: S.docs.map(d => [d.id, d.title || d.fileName || "제목 없음"]) },
+    { name: "docIds", label: "명세 문서", type: "multi", empty: "등록된 문서가 없어요", searchHint: "문서 제목으로 검색", options: docOptions() },
     { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "변경 예정, 주의할 점 등" }],
     onSubmit: async v => {
       if (a) await db.doc("apis/" + a.id).set({ ...v, be: !!a.be, fe: !!a.fe, test: !!a.test, createdAt: a.createdAt || Date.now() });
