@@ -695,7 +695,7 @@ function viewDocs() {
       h("div", { class: "row-actions" },
         canPreview && h("button", { class: "btn", type: "button", text: open ? "미리보기 닫기" : "미리보기", onclick: () => togglePreview(d, url) }),
         url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: d.assetId ? (/^(application\/pdf|image\/|video\/|text\/)/.test(ct) ? "파일 열기" : "내려받기") : "링크 열기" }),
-        editable() && delBtn(async () => { await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || "")); if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} } })),
+        editable() && delBtn(async () => { await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || "")); notifyTo("doc", "🗑️ 문서 삭제 [" + (d.category || "기타") + "] **" + (d.title || "") + "** (" + whoAmI() + ")"); if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} } })),
       pv);
   });
   return [panel("문서", [editable() && h("button", { class: "btn primary", type: "button", text: "문서 등록", onclick: addDoc })],
@@ -732,6 +732,7 @@ function addDoc() {
         row.link = u; if (!row.title) row.title = u.replace(/^https:\/\//, "").slice(0, 60);
       } else return assets ? "파일을 고르거나 링크를 입력해 주세요." : "링크를 입력해 주세요.";
       await db.collection("docs").add(row); log("문서 등록: " + row.title);
+      notifyTo("doc", "📄 문서 등록 [" + row.category + "] **" + row.title + "**" + (row.fileName ? " · 파일 " + row.fileName : " · 링크") + (row.note ? "\n> " + row.note : "") + " (" + whoAmI() + ")\n" + linkTo("docs"));
     } });
 }
 
@@ -796,7 +797,7 @@ function setTaskStatus(t, st) { return run(async () => { await db.doc("tasks/" +
 const HOOK_RE = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 // 파트별 채널: fe → 프론트 채널, be → 백엔드 채널, 공통(co)·빈 채널은 url(공통 채널)로. 요청 대상(to) 채널에도 같이 보낸다
 const hookOf = p => { const D = S.discord || {}; return (p === "fe" ? D.fe : p === "be" ? D.be : "") || D.url || ""; };
-const discordOn = () => { const D = S.discord || {}; return !!(D.url || D.fe || D.be); };
+const discordOn = () => Object.values(S.discord || {}).some(v => typeof v === "string" && v.startsWith("https://"));
 function postHook(url, text) {
   const body = new FormData(); // multipart는 CORS 사전 요청이 없어 브라우저에서 바로 보낼 수 있다
   body.append("payload_json", JSON.stringify({ content: String(text).slice(0, 1900), allowed_mentions: { parse: [] } }));
@@ -807,18 +808,23 @@ const whoAmI = () => S.names[meId] || "누군가";
 const hubLink = "<" + location.origin + location.pathname + "#tasks>";
 const taskLine = t => "[" + (PARTS[t.part] || "공통") + (PARTS[t.to] ? " → " + PARTS[t.to] : "") + "] **" + (t.title || "업무") + "**" + (t.assignee ? " · 담당 " + t.assignee : "") + (t.due ? " · 기한 " + shortDate(t.due) : "");
 function notifyStatus(t, from, to) { if (from !== to) notify("🔄 " + taskLine(t) + "\n" + (TSTATUS[from] || "할 일") + " → **" + TSTATUS[to] + "** (" + whoAmI() + ")\n" + hubLink, t); }
+// 디스코드 채널 6개: 업무는 파트별(fe·be·공통), 일정·회의록·문서는 각자 채널
+const HOOKS = [["fe", "front 채널", "프론트 업무"], ["be", "back 채널", "백엔드 업무"], ["url", "업무-공통 채널", "공통 업무(front·back 칸이 비면 그 업무도)"],
+  ["cal", "일정 채널", "일정 추가·수정·삭제"], ["meet", "회의록 채널", "회의록 작성·수정·삭제"], ["doc", "문서 채널", "문서 등록·삭제"]];
+const linkTo = tab => "<" + location.origin + location.pathname + "#" + tab + ">";
+const evLine = e => "**" + (e.title || EVTYPES[e.type] || "일정") + "** [" + (EVTYPES[e.type] || "기타") + "]" + (e.member ? " · " + e.member : "") + " · " + shortDate(e.start) + (e.end && e.end !== e.start ? "~" + shortDate(e.end) : "");
+function notifyTo(key, text) { const u = (S.discord || {})[key]; if (u) postHook(u, text); }
 function editDiscord() {
-  const hint = "채널 설정 → 연동 → 웹후크 → 새 웹후크 → 웹후크 URL 복사";
   openForm({ title: "디스코드 알림", values: S.discord || {}, fields: [
-    { name: "fe", label: "프론트 채널 웹후크", type: "url", placeholder: "https://discord.com/api/webhooks/…", hint: "담당 파트나 요청 대상이 프론트인 업무. " + hint },
-    { name: "be", label: "백엔드 채널 웹후크", type: "url", placeholder: "https://discord.com/api/webhooks/…", hint: "담당 파트나 요청 대상이 백엔드인 업무." },
-    { name: "url", label: "공통 채널 웹후크", type: "url", placeholder: "https://discord.com/api/webhooks/…", hint: "공통 파트 업무. 프론트·백엔드 칸이 비어 있으면 그 알림도 여기로 갑니다. 칸을 비우면 그 채널 알림이 꺼집니다. 주소는 팀원만 볼 수 있는 데이터베이스에 저장됩니다." }],
+    ...HOOKS.map(([k, label, what]) => ({ name: k, label, type: "url", half: true, placeholder: "https://discord.com/api/webhooks/…", hint: what })),
+    { name: "_", label: "", type: "hidden", hint: "디스코드 채널 편집 → 연동 → 웹후크 → 새 웹후크 → 웹후크 URL 복사 후 붙여 넣기. 칸을 비우면 그 채널 알림이 꺼집니다. 주소는 팀원만 볼 수 있는 데이터베이스에 저장됩니다." }],
     onSubmit: async v => {
-      for (const k of ["fe", "be", "url"]) if (v[k] && !HOOK_RE.test(v[k])) return "디스코드 웹후크 주소가 아닌 칸이 있습니다. https://discord.com/api/webhooks/ 로 시작해야 합니다.";
-      const old = S.discord || {};
-      await db.doc("config/discord").set({ fe: v.fe || "", be: v.be || "", url: v.url || "", by: meId, at: Date.now() });
-      S.discord = { fe: v.fe, be: v.be, url: v.url }; log("디스코드 알림 설정 변경");
-      for (const [k, name] of [["fe", "프론트"], ["be", "백엔드"], ["url", "공통"]]) if (v[k] && v[k] !== old[k]) postHook(v[k], "✅ 팀 프로젝트 허브와 연결됐습니다. 이 채널로 **" + name + "** 업무의 등록·상태 변경·댓글을 알려 드립니다. (" + whoAmI() + ")");
+      for (const [k, label] of HOOKS) if (v[k] && !HOOK_RE.test(v[k])) return label + " 칸이 디스코드 웹후크 주소가 아닙니다. https://discord.com/api/webhooks/ 로 시작해야 합니다.";
+      const old = S.discord || {}, row = { by: meId, at: Date.now() };
+      for (const [k] of HOOKS) row[k] = v[k] || "";
+      await db.doc("config/discord").set(row);
+      S.discord = row; log("디스코드 알림 설정 변경");
+      for (const [k, , what] of HOOKS) if (v[k] && v[k] !== old[k]) postHook(v[k], "✅ 팀 프로젝트 허브와 연결됐습니다. 이 채널로 **" + what + "** 알림을 보내 드립니다. (" + whoAmI() + ")");
     } });
 }
 function viewTasks() {
@@ -1015,13 +1021,14 @@ function editEvent(e, date) {
     { name: "type", label: "종류", type: "select", half: true, options: Object.entries(EVTYPES) }, { name: "title", label: "제목", half: true, placeholder: "비워 두면 종류 이름" },
     { name: "start", label: "시작일", type: "date", required: true, half: true }, { name: "end", label: "종료일", type: "date", half: true, hint: "하루짜리면 비워 두어도 됩니다." },
     { name: "member", label: "누구", type: "people", hint: "여러 명 고를 수 있습니다. 팀 전체 일정이면 비워 두세요." }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "예: 오후 2시 이후 연락 가능" }],
-    onDelete: e ? async () => { await db.doc("events/" + e.id).delete(); log("일정 삭제: " + (e.title || EVTYPES[e.type] || "") + (e.member ? " · " + e.member : "")); } : null,
+    onDelete: e ? async () => { await db.doc("events/" + e.id).delete(); log("일정 삭제: " + (e.title || EVTYPES[e.type] || "") + (e.member ? " · " + e.member : "")); notifyTo("cal", "🗑️ 일정 삭제 · " + evLine(e) + " (" + whoAmI() + ")"); } : null,
     onSubmit: async v => {
       if (!toDate(v.start)) return "시작일을 입력해 주세요.";
       if (!v.end) v.end = v.start;
       if (v.end < v.start) return "종료일이 시작일보다 빠릅니다.";
       if (dayDiff(v.start, v.end) > 60) return "일정은 최대 60일까지 등록할 수 있습니다.";
       if (e) await db.doc("events/" + e.id).set({ ...v, createdAt: e.createdAt || Date.now() }); else await db.collection("events").add({ ...v, createdAt: Date.now() });
+      notifyTo("cal", (e ? "✏️ 일정 수정 · " : "📅 일정 추가 · ") + evLine(v) + (v.note ? "\n> " + v.note : "") + " (" + whoAmI() + ")\n" + linkTo("calendar"));
       log((e ? "일정 수정: " : "일정 추가: ") + (v.title || EVTYPES[v.type]) + (v.member ? " · " + v.member : "") + " " + shortDate(v.start) + (v.end !== v.start ? "~" + shortDate(v.end) : ""));
     } });
 }
@@ -1040,7 +1047,7 @@ function viewMeetings() {
         [["결정 사항", mt.decisions], ["할 일", mt.actions]].filter(x => lines(x[1]).length).map(x => [h("div", { class: "lab", text: x[0] }), h("ul", { class: "val", style: "white-space:normal" }, lines(x[1]).map(l => x[0] !== "할 일" ? h("li", { text: l }) : h("li", null, l, " ",
           S.tasks.some(t => t.fromMeeting === mt.id && t.fromLine === l) ? h("span", { class: "tag", text: "업무 등록됨" })
             : editable() && h("button", { class: "btn ghost", type: "button", text: "업무로 등록", onclick: () => editWork(null, { title: l, fromMeeting: mt.id, fromLine: l, desc: "회의록: " + fmtDate(mt.date) + " " + mtitle(mt) }) }))))]),
-        editable() && h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editMeeting(mt) }), delBtn(async () => { await db.doc("meetings/" + mt.id).delete(); log("회의록 삭제: " + mtitle(mt)); }))));
+        editable() && h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editMeeting(mt) }), delBtn(async () => { await db.doc("meetings/" + mt.id).delete(); log("회의록 삭제: " + mtitle(mt)); notifyTo("meet", "🗑️ 회의록 삭제 · [" + MEETTYPES[mtype(mt)] + "] **" + mtitle(mt) + "** " + fmtDate(mt.date) + " (" + whoAmI() + ")"); }))));
     det.addEventListener("toggle", () => { det.open ? open.add(mt.id) : open.delete(mt.id); });
     return det;
   });
@@ -1083,6 +1090,8 @@ function editMeeting(mt, date) {
     { name: "actions", label: "할 일", type: "textarea", rows: 3, placeholder: "한 줄에 하나씩 · 예: 로그인 API 초안 작성 (담당자, ~12.12)" }],
     onSubmit: async v => {
       log((mt ? "회의록 수정: " : "회의록 작성: ") + fmtDate(v.date) + " " + mtitle(v));
+      const nd = String(v.decisions || "").split("\n").filter(x => x.trim()).length;
+      notifyTo("meet", (mt ? "✏️ 회의록 수정 · " : "📝 회의록 작성 · ") + "[" + MEETTYPES[mtype(v)] + "] **" + mtitle(v) + "** " + fmtDate(v.date) + (nd ? " · 결정 사항 " + nd + "건" : "") + " (" + whoAmI() + ")\n" + linkTo("meetings"));
       if (mt) await db.doc("meetings/" + mt.id).set({ ...v, createdAt: mt.createdAt || Date.now() });
       else { const ref = await db.collection("meetings").add({ ...v, createdAt: Date.now() }); (S.openMeet = S.openMeet || new Set()).add(ref.id); }
     } });
