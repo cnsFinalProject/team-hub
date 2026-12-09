@@ -1220,10 +1220,34 @@ function viewApi() {
       h("td", { text: a.owner || "" }), chk(a, "be", "백엔드 구현"), chk(a, "fe", "프론트 연동"), chk(a, "test", "테스트"),
       h("td", null, h("span", { class: "pill " + s2[0], text: s2[1] }))));
   }
-  return [panel("API 연동 현황", editable() && h("button", { class: "btn primary", type: "button", text: "API 추가", onclick: () => editApi() }),
+  return [panel("API 연동 현황", [n > 0 && h("button", { class: "btn", type: "button", text: "명세서 내보내기", onclick: exportApiSpec }), editable() && h("button", { class: "btn primary", type: "button", text: "API 추가", onclick: () => editApi() })],
     n ? bar : null,
     rows.length ? h("div", { class: "api-table" }, h("table", { class: "wbs" }, h("thead", null, h("tr", null, ["API", "설명", "담당"].map(x => h("th", { text: x })), ["백엔드", "프론트", "테스트"].map(x => h("th", { class: "chk", text: x })), h("th", { text: "상태" }))), h("tbody", null, rows)))
       : h("div", { class: "empty", text: n ? "조건에 맞는 API가 없어요." : loadingOr("apis", "엔드포인트를 등록하고 백엔드 구현, 프론트 연동, 테스트를 체크하면 지금 어떤 API를 쓸 수 있는지 한눈에 보입니다.") }))];
+}
+// 허브에 등록된 API 전체를 새 창에 명세서 모양으로 열어 인쇄·PDF 저장하게 한다 (DOM으로 만들어 입력값이 HTML로 해석되지 않음)
+function exportApiSpec() {
+  const w = window.open("", "_blank"); if (!w) return toast("팝업이 막혔어요. 이 사이트의 팝업을 허용해 주세요.");
+  const d = w.document, today = iso(new Date()), list = S.apis.slice().sort(apiCmp);
+  d.write("<!DOCTYPE html><html lang='ko'><head><meta charset='utf-8'><title>API 명세서 " + today + "</title><style>body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;margin:32px;color:#222;font-size:13px}h1{font-size:22px;margin:0 0 4px}.meta{color:#666;margin-bottom:20px}h2{font-size:15px;margin:24px 0 8px}table{width:100%;border-collapse:collapse;page-break-inside:auto}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f2f2f2}tr{page-break-inside:avoid}.m{font-weight:bold;white-space:nowrap}.p{font-family:Consolas,monospace}.bar{margin-bottom:16px}@media print{.bar{display:none}body{margin:0}}</style></head><body></body></html>");
+  d.close();
+  const el = (tag, text, cls) => { const e = d.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const bar = el("div", null, "bar"), pb = el("button", "인쇄 · PDF로 저장"); pb.onclick = () => w.print(); bar.append(pb);
+  d.body.append(bar, el("h1", "API 명세서"), el("div", "기준일 " + today + " · API " + list.length + "개 · 팀 허브에서 내보냄", "meta"));
+  let tb = null, last = null;
+  for (const a of list) {
+    const g = apiGroup(a);
+    if (g !== last) {
+      last = g; const t = el("table"), hr = el("tr");
+      ["메서드", "경로", "설명", "담당", "상태", "메모 · 명세 문서"].forEach(x => hr.append(el("th", x)));
+      t.append(el("thead"), tb = el("tbody")); t.tHead.append(hr);
+      d.body.append(el("h2", g + " (" + list.filter(x => apiGroup(x) === g).length + "개)"), t);
+    }
+    const docs = docIdsOf(a).map(id => S.docs.find(x => x.id === id)).filter(Boolean).map(x => x.title || x.fileName || "").filter(Boolean);
+    const tr = el("tr");
+    tr.append(el("td", a.method || "", "m"), el("td", a.path || "", "p"), el("td", a.name || ""), el("td", a.owner || ""), el("td", apiState(a)[1]), el("td", [a.note, docs.length ? "명세: " + docs.join(", ") : ""].filter(Boolean).join("\n")));
+    tr.lastChild.style.whiteSpace = "pre-line"; tb.append(tr);
+  }
 }
 function editApi(a) {
   openForm({ title: a ? "API 수정" : "API 추가", values: a ? { ...a, docIds: docIdsOf(a) } : { method: "GET" }, fields: [
