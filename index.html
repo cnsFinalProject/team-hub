@@ -119,6 +119,17 @@ table.wbs td.code{font-family:var(--font-mono);font-size:12px;color:var(--muted)
 table.wbs td.dates{font-family:var(--font-mono);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.wbs td.name{overflow-wrap:anywhere;min-width:180px}
 table.wbs tr.is-late td.code{box-shadow:inset 3px 0 0 var(--crit)}
+table.wbs td{padding-top:6px;padding-bottom:6px}
+table.wbs td:nth-child(3),table.wbs .pill{white-space:nowrap}
+.pill.todo{display:inline-flex;gap:5px;padding:3px 10px;border-top:0;flex-wrap:nowrap} /* 「내 할 일」 .todo 줄 스타일이 섞이지 않게 */
+table.wbs td.name .nw{display:flex;align-items:center;gap:4px}
+table.wbs .fold{all:unset;box-sizing:border-box;flex:none;width:20px;height:20px;display:inline-grid;place-items:center;border-radius:5px;font-size:12px;color:var(--muted)}
+table.wbs button.fold{cursor:pointer}
+table.wbs button.fold:hover{background:var(--line);color:var(--ink)}
+table.wbs .nm{all:unset;box-sizing:border-box;padding:2px 6px;margin-left:-6px;border-radius:6px;overflow-wrap:anywhere}
+table.wbs button.nm{cursor:pointer}
+table.wbs button.nm:hover{background:var(--accent-soft);text-decoration:underline}
+table.wbs .fold:focus-visible,table.wbs .nm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .prog{display:flex;align-items:center;gap:8px;min-width:96px}
 .prog .bar{flex:1}
 .prog span{font-family:var(--font-mono);font-size:12px;width:34px;text-align:right}
@@ -957,8 +968,13 @@ function viewWbs() {
   const pct = d => clamp(dayDiff(min, d) / span * 100, 0, 100);
   const ticks = [];
   if (span) { const c = toDate(min); c.setDate(1); if (iso(c) < min) c.setMonth(c.getMonth() + 1); while (iso(c) <= max) { ticks.push([pct(iso(c)), (c.getMonth() + 1) + "월"]); c.setMonth(c.getMonth() + 1); } if (!ticks.length || ticks[0][0] > 12) ticks.unshift([0, shortDate(min)]); }
-  const rows = m.rows.map(r => {
-    const st = r._late ? "late" : r._status;
+  // 단계 접기: 직접 누른 값이 없으면 진행 중·지연이거나 오늘이 기간 안에 든 단계만 펼친다
+  const byCode = {}; for (const r of m.rows) if (r.code) byCode[r.code] = r;
+  const fold = S.wbsFold || (S.wbsFold = {});
+  const isOpen = r => fold[r.code] ?? (r._status === "doing" || r._late || (!!toDate(r._start) && r._start <= t && t <= (r._end || "")));
+  const hidden = r => String(r.code || "").split(".").slice(0, -1).some((_, i, a) => { const p = byCode[a.slice(0, i + 1).join(".")]; return p && !isOpen(p); });
+  const rows = m.rows.filter(r => !hidden(r)).map(r => {
+    const st = r._late ? "late" : r._status, open = r._phase && isOpen(r);
     let g = null;
     if (span && toDate(r._start) && toDate(r._end) && r._start <= r._end) {
       const l = pct(r._start), w = Math.max(dayDiff(r._start, r._end) + 1, 1) / span * 100;
@@ -966,29 +982,34 @@ function viewWbs() {
     }
     return h("tr", { class: (r._phase ? "phase " : "") + (r._late ? "is-late" : "") },
       h("td", { class: "code", text: r.code || "" }),
-      h("td", { class: "name", style: "padding-left:" + (10 + r._level * 16) + "px" }, r.name || "이름 없음",
-        (() => { const lt = S.tasks.filter(t => t.wbsId === r.id); return lt.length ? [" ", h("span", { class: "tag", text: "업무 " + lt.filter(t => t.status === "done").length + "/" + lt.length })] : null; })()),
+      h("td", { class: "name", style: "padding-left:" + (10 + r._level * 16) + "px" }, h("div", { class: "nw" },
+        r._phase ? h("button", { class: "fold", type: "button", "aria-expanded": String(open), "aria-label": (open ? "접기: " : "펼치기: ") + (r.name || ""), text: open ? "▾" : "▸", onclick: () => { fold[r.code] = !open; render(); } }) : h("span", { class: "fold" }),
+        h(editable() ? "button" : "span", { class: "nm", type: "button", title: editable() ? "눌러서 수정·삭제" : null, text: r.name || "이름 없음", onclick: editable() ? () => editTask(r) : null }),
+        (() => { const lt = S.tasks.filter(t => t.wbsId === r.id); return lt.length ? [" ", h("span", { class: "tag", text: "업무 " + lt.filter(t => t.status === "done").length + "/" + lt.length })] : null; })())),
       h("td", { text: r.owner || "" }),
       h("td", { class: "dates", text: toDate(r._start) || toDate(r._end) ? shortDate(r._start) + " ~ " + shortDate(r._end) : "" }),
       h("td", null, h("div", { class: "prog" }, h("div", { class: "bar" }, h("i", { style: "width:" + r._progress + "%" })), h("span", { text: r._progress + "%" }))),
       h("td", null, h("span", { class: "pill " + st, text: r._late ? "지연" : STATUS[r._status] })),
-      h("td", null, h("div", { class: "gantt" }, h("div", { class: "track" }), g, span && t >= min && t <= max && h("div", { class: "today", style: "left:" + pct(t) + "%", title: "오늘" }))),
-      h("td", null, editable() && h("div", { class: "row-actions" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editTask(r) }), delBtn(async () => { await db.doc("wbs/" + r.id).delete(); log("WBS 삭제: " + (r.name || "")); }))));
+      h("td", null, h("div", { class: "gantt" }, h("div", { class: "track" }), g, span && t >= min && t <= max && h("div", { class: "today", style: "left:" + pct(t) + "%", title: "오늘" }))));
   });
   const glance = h("div", { class: "glance" },
     h("a", { href: "#wbs" }, h("span", { class: "k", text: "전체 진행률" }), h("span", { class: "v", text: m.total + "%" }), h("div", { class: "bar" }, h("i", { style: "width:" + m.total + "%" }))),
     h("a", { href: "#wbs" }, h("span", { class: "k", text: "완료" }), h("span", { class: "v", text: m.done + " / " + m.leaves.length }), h("span", { class: "d", text: "하위 작업 기준" })),
     h("a", { href: "#wbs" }, h("span", { class: "k", text: "진행 중" }), h("span", { class: "v", text: m.doing })),
     h("a", { href: "#wbs" }, h("span", { class: "k", text: "지연" }), h("span", { class: "v", style: m.late ? "color:var(--crit)" : "", text: m.late }), h("span", { class: "d", text: "종료일이 지났는데 완료되지 않은 작업" })));
-  return [glance, panel("작업 분해 구조", editable() && h("button", { class: "btn primary", type: "button", text: "작업 추가", onclick: () => editTask() }),
+  const foldAll = v => { for (const r of m.rows) if (r._phase) fold[r.code] = v; render(); };
+  return [glance, panel("작업 분해 구조", h("div", { class: "cal-head" },
+      h("div", { class: "seg", role: "group", "aria-label": "단계 접기" }, h("button", { type: "button", text: "모두 펼치기", onclick: () => foldAll(true) }), h("button", { type: "button", text: "모두 접기", onclick: () => foldAll(false) })),
+      editable() && h("button", { class: "btn primary", type: "button", text: "작업 추가", onclick: () => editTask() })),
     rows.length ? h("div", { class: "scroll" }, h("table", { class: "wbs" },
       h("thead", null, h("tr", null, ["코드", "작업", "담당", "기간", "진행", "상태"].map(x => h("th", { text: x })),
-        h("th", null, h("div", { class: "gantt-head" }, ticks.map(k => h("span", { style: "left:" + k[0] + "%", text: k[1] })))), h("th", null))),
+        h("th", null, h("div", { class: "gantt-head" }, ticks.map(k => h("span", { style: "left:" + k[0] + "%", text: k[1] })))))),
       h("tbody", null, rows)))
       : h("div", { class: "empty", text: loadingOr("wbs", "작업을 추가하면 표와 일정 막대가 만들어집니다. 코드를 1, 1.1, 1.2처럼 적으면 단계별로 묶입니다.") }))];
 }
 function editTask(r) {
-  openForm({ title: r ? "작업 수정" : "작업 추가", values: r ? { ...r, progress: r.progress ?? 0 } : { status: "todo", progress: 0 }, fields: [
+  openForm({ delName: r && ((r.code || "") + " " + (r.name || "")).trim(), onDelete: r && (async () => { await db.doc("wbs/" + r.id).delete(); log("WBS 삭제: " + (r.name || "")); }),
+    title: r ? "작업 수정" : "작업 추가", values: r ? { ...r, progress: r.progress ?? 0 } : { status: "todo", progress: 0 }, fields: [
     { name: "code", label: "코드", required: true, half: true, placeholder: "예: 2.1", hint: "1 아래에 1.1, 1.2를 두면 1의 진행률과 기간은 자동 계산됩니다." },
     { name: "owner", label: "담당", half: true, list: memberNames() }, { name: "name", label: "작업명", required: true },
     { name: "start", label: "시작일", type: "date", half: true }, { name: "end", label: "종료일", type: "date", half: true },
