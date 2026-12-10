@@ -449,6 +449,12 @@ table.wbs tr.phase td{background:#F5F6EF}
 .ev.proj{background:#FDF1C8;color:#7A5A06}
 .ev.mentor{background:#1F3A70;color:#FFFFFF}
 .ev.etc{box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);background:transparent}
+.cal .day{min-height:112px}
+.cal .ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;flex:none}
+.cal .ev.done{font-weight:500}
+.cal .more{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:1px 7px;border-radius:6px;align-self:flex-start}
+.cal .more:hover{background:var(--line);color:var(--ink)}
+.cal .more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 dialog{border-radius:24px;box-shadow:0 20px 40px rgba(53,60,36,.25)}
 dialog h3,.tdlg-head h3{font-family:var(--font-display);font-weight:400;font-size:21px}
 .field input,.field select,.field textarea,.reply textarea,.reply select,.me-pick,.task select{border-color:var(--field);border-radius:14px}
@@ -1294,9 +1300,20 @@ function monthCells(ev, what, onDay) {
     if (inM) count += (ev[k] || []).length;
     cells.push(h("div", { class: "day" + (inM ? "" : " out") + (k === t0 ? " today" : "") },
       editable() ? h("button", { class: "num", type: "button", text: d.getDate(), "aria-label": fmtDate(k) + " " + what + " 추가", title: "이 날짜에 " + what + " 추가", onclick: () => onDay(k) }) : h("span", { class: "num", text: d.getDate() }),
-      (ev[k] || []).map(e => e.on ? h("button", { class: "ev " + e.cls, type: "button", text: e.text, title: e.tip || null, onclick: e.on }) : h("span", { class: "ev " + e.cls, text: e.text, title: e.tip || null }))));
+      ...dayChips(ev[k] || [], k)));
   }
   return { cells, count };
+}
+// 칸이 넘치지 않게: 일정 → 업무 → WBS 순, 끝난 일은 아래로, 4개 넘으면 "+N개 더"로 접는다
+function dayChips(list, k) {
+  const rank = e => (/^wbs/.test(e.cls) ? 2 : /^task/.test(e.cls) ? 1 : 0) + (/\bdone\b/.test(e.cls) ? 3 : 0);
+  const all = list.slice().sort((a, b) => rank(a) - rank(b)), MAX = 4, open = S.calOpen === k;
+  const out = (open ? all : all.slice(0, MAX)).map(e => {
+    const title = e.tip ? e.text + "\n" + e.tip : e.text;
+    return e.on ? h("button", { class: "ev " + e.cls, type: "button", text: e.text, title, onclick: e.on }) : h("span", { class: "ev " + e.cls, text: e.text, title });
+  });
+  if (all.length > MAX) out.push(h("button", { class: "more", type: "button", "aria-expanded": String(open), text: open ? "접기" : "+" + (all.length - MAX) + "개 더", onclick: () => { S.calOpen = open ? null : k; render(); } }));
+  return out;
 }
 function monthNav() {
   const { y, m } = S.cal, now = new Date(), move = n => { const d = new Date(y, m + n, 1); S.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); };
