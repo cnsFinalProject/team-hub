@@ -119,6 +119,24 @@ table.wbs td.code{font-family:var(--font-mono);font-size:12px;color:var(--muted)
 table.wbs td.dates{font-family:var(--font-mono);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.wbs td.name{overflow-wrap:anywhere;min-width:180px}
 table.wbs tr.is-late td.code{box-shadow:inset 3px 0 0 var(--crit)}
+/* chat */
+nav.tabs a[href="#chat"] .n{background:var(--crit);color:#fff;font-weight:700}
+.chat-list{height:min(62vh,640px);overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:8px;background:#FBFCF7}
+.chat-day{align-self:center;font-size:12px;color:var(--muted);background:var(--sunken);border-radius:99px;padding:2px 12px;margin:8px 0 2px}
+.chat-msg{max-width:min(72%,620px);align-self:flex-start;display:flex;flex-direction:column;gap:2px}
+.chat-msg.mine{align-self:flex-end;align-items:flex-end}
+.chat-meta{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--muted);padding:0 4px}
+.chat-meta b{color:var(--ink);font-size:13px}
+.chat-text{background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.chat-msg.mine .chat-text{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);border-radius:14px 4px 14px 14px}
+.chat-msg.mine .chat-text a{color:inherit}
+.chat-del{all:unset;cursor:pointer;font-size:12px;color:var(--muted);opacity:0;padding:0 4px;border-radius:4px}
+.chat-msg:hover .chat-del,.chat-del:focus-visible{opacity:1}
+.chat-del:hover{color:var(--crit)}
+.chat-del:focus-visible{outline:2px solid var(--accent)}
+.chat-form{display:flex;gap:10px;align-items:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.chat-input{flex:1;resize:vertical;min-height:44px;max-height:200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.chat-input:focus{outline:2px solid var(--accent);outline-offset:0}
 table.wbs td{padding-top:6px;padding-bottom:6px}
 table.wbs td:nth-child(3),table.wbs .pill{white-space:nowrap}
 .pill.todo{display:inline-flex;gap:5px;padding:3px 10px;border-top:0;flex-wrap:nowrap} /* 「내 할 일」 .todo 줄 스타일이 섞이지 않게 */
@@ -512,7 +530,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 
-const TABS = [["overview", "팀 개요"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"]];
+const TABS = [["overview", "팀 개요"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"], ["chat", "대화"]];
 const DOC_CATS = ["수행계획서", "요구사항 명세서", "기능명세서", "API 명세서", "테이블 명세서", "ERD", "설계 자료", "기타"];
 const MEETTYPES = { inst: "강사님", mentor: "멘토링", am: "오전 스크럼", pm: "오후 스크럼", team: "팀 회의" };
 const mtype = mt => (MEETTYPES[mt.type] ? mt.type : "team"); // 종류가 없던 예전 회의록은 팀 회의로 본다
@@ -1425,15 +1443,57 @@ function editMeeting(mt, date) {
     } });
 }
 
+/* ---------- 팀 대화: 전체 방 하나, 최근 100개만 실시간으로 받는다 ---------- */
+const CHAT_MAX = 2000;
+const chatSeen = () => { try { return +localStorage.getItem("hub-chat-seen") || 0; } catch (e) { return 0; } };
+const chatUnread = () => S.tab === "chat" ? 0 : (S.chat || []).filter(c => c.by !== meId && (c.at || 0) > chatSeen()).length;
+function markChatSeen() { const last = (S.chat || []).reduce((m, c) => Math.max(m, c.at || 0), 0); if (last > chatSeen()) try { localStorage.setItem("hub-chat-seen", last); } catch (e) {} }
+const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+async function sendChat(box) {
+  const text = box.value.trim();
+  if (!text) return;
+  if (text.length > CHAT_MAX) return toast("메시지는 " + CHAT_MAX + "자까지 보낼 수 있어요.");
+  box.value = ""; S.chatDraft = ""; S.chatForce = true;
+  // shortcut: 시각은 보낸 사람 PC 시계 기준(at), 시계가 크게 틀린 PC가 있으면 serverTimestamp로 바꾼다
+  if (!(await run(() => db.collection("chat").add({ text, by: meId, name: whoAmI(), at: Date.now() })))) { box.value = S.chatDraft = text; }
+}
+function viewChat() {
+  markChatSeen();
+  // render()가 화면을 통째로 다시 그리므로, 옛 화면에서 스크롤 위치·입력 중 여부를 읽어 둔다
+  const old = $(".chat-list"), act = document.activeElement;
+  const stick = S.chatForce || !old || old.scrollHeight - old.scrollTop - old.clientHeight < 60, prevTop = old ? old.scrollTop : 0;
+  const typing = !!(act && act.classList && act.classList.contains("chat-input"));
+  S.chatForce = false;
+  const msgs = S.chat || [], list = h("div", { class: "chat-list", role: "log", "aria-label": "팀 대화" });
+  let day = "";
+  for (const c of msgs) {
+    const d = iso(new Date(c.at || 0)), mine = c.by === meId;
+    if (d !== day) { day = d; list.append(h("div", { class: "chat-day", text: fmtDate(d, true) })); }
+    list.append(h("div", { class: "chat-msg" + (mine ? " mine" : "") },
+      h("div", { class: "chat-meta" }, !mine && h("b", { text: c.name || S.names[c.by] || "누군가" }), h("span", { text: hhmm(c.at || 0) }),
+        mine && editable() && h("button", { class: "chat-del", type: "button", text: "삭제", "aria-label": "내 메시지 삭제", onclick: async () => { if (await confirmBox("이 메시지를 삭제할까요?\n삭제하면 되돌릴 수 없어요.")) run(() => db.doc("chat/" + c.id).delete()); } })),
+      h("div", { class: "chat-text" }, linkify(c.text || ""))));
+  }
+  if (!msgs.length) list.append(h("div", { class: "empty", text: loadingOr("chat", "아직 대화가 없습니다. 첫 메시지를 남겨 보세요.") }));
+  const box = h("textarea", { class: "chat-input", rows: 2, maxlength: CHAT_MAX, "aria-label": "메시지", disabled: !editable(),
+    placeholder: editable() ? "메시지 입력 · Enter 보내기 · Shift+Enter 줄바꿈" : "로그인하면 쓸 수 있습니다." });
+  box.value = S.chatDraft || "";
+  box.addEventListener("input", () => { S.chatDraft = box.value; });
+  box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(box); } }); // isComposing: 한글 조합 중 Enter는 보내지 않는다
+  requestAnimationFrame(() => { list.scrollTop = stick ? list.scrollHeight : prevTop; if (typing) { box.focus(); box.selectionStart = box.selectionEnd = box.value.length; } });
+  return [panel("팀 대화", h("span", { class: "muted", text: "최근 100개까지 보입니다" }), list,
+    h("div", { class: "chat-form" }, box, h("button", { class: "btn primary", type: "button", text: "보내기", disabled: !editable(), onclick: () => sendChat(box) })))];
+}
+
 /* ---------- shell ---------- */
 function render() {
   const o = S.ov || {};
   $("#team-name").textContent = o.team || "팀 프로젝트 허브";
   $("#team-sub").textContent = o.project || "";
-  const counts = { docs: S.docs.length, wbs: S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length };
+  const counts = { docs: S.docs.length, wbs: S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length, chat: chatUnread() };
   $("#tabs").replaceChildren(...TABS.map(([id, label]) => h("a", { href: "#" + id, "aria-current": S.tab === id ? "page" : null }, label, counts[id] ? h("span", { class: "n", text: counts[id] }) : null)));
   const y = window.scrollY;
-  const view = { overview: viewOverview, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings }[S.tab]();
+  const view = { overview: viewOverview, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings, chat: viewChat }[S.tab]();
   const top = [];
   if (S.status === "nodb") top.push(h("div", { class: "notice", text: "오른쪽 위 「Google로 로그인」을 누르면 팀이 올린 내용이 보입니다. 허용된 팀원 계정만 볼 수 있습니다." }));
   if (S.status === "nocfg") top.push(h("div", { class: "notice", text: "Firebase 설정이 비어 있거나 SDK를 불러오지 못했습니다. index.html의 FIREBASE_CONFIG를 확인하세요." }));
@@ -1470,6 +1530,7 @@ async function init() {
   const timer = setTimeout(() => { if (S.status === "loading") { S.status = "slow"; render(); } }, 10000);
   const got = k => { S.loaded[k] = true; if (keys.every(x => S.loaded[x])) { clearTimeout(timer); S.status = "ready"; } render(); };
   const fail = e => { clearTimeout(timer); S.status = "error"; S.errMsg = e && e.code === "permission-denied" ? u.email + " 계정은 허용 목록에 없습니다. 팀장에게 이메일 추가를 요청하세요." : (e && e.message) || ""; keys.forEach(k => (S.loaded[k] = true)); render(); };
+  db.collection("chat").orderBy("at", "desc").limit(100).onSnapshot(s => { S.chat = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse(); S.loaded.chat = true; render(); }, () => { S.loaded.chat = true; render(); });
   db.doc("hub/overview").onSnapshot(s => { S.ov = s.exists ? s.data() : {}; got("ov"); }, fail);
   for (const [col, key] of [["members", "members"], ["docs", "docs"], ["wbs", "wbs"], ["meetings", "meetings"], ["tasks", "tasks"], ["taskComments", "comments"], ["apis", "apis"], ["activity", "activity"], ["events", "events"]])
     db.collection(col).onSnapshot(s => { S[key] = s.docs.map(d => ({ id: d.id, ...d.data() })); got(key); if (key === "comments" || key === "activity") resolveNames(); }, fail);
