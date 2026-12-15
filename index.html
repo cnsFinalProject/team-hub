@@ -190,6 +190,30 @@ tr.phase .gantt .track{background:var(--line)}
 .btn.del{color:var(--crit);background:transparent;box-shadow:none;padding:0 12px;margin-left:-12px}
 .btn.del:hover{background:var(--crit-soft)}
 .btn.del:active{transform:none;box-shadow:none}
+.docs-wrap{display:grid;grid-template-columns:220px 1fr;min-height:320px}
+.folders{display:flex;flex-direction:column;gap:2px;padding:14px 10px;border-right:1px solid var(--line);background:var(--sunken)}
+.folder{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-size:14px;cursor:pointer;color:var(--ink)}
+.folder:hover{background:var(--surface)}.folder:focus-visible{outline:2px solid var(--accent)}
+.folder[aria-pressed="true"]{background:var(--surface);font-weight:700;color:var(--accent-deep);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.folder .ic{width:18px;text-align:center}.folder .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder .n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.docs-main{min-width:0;padding:14px 18px 18px}
+.dsearch{width:100%;box-sizing:border-box;height:38px;border:1px solid var(--field);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;background:var(--surface);margin-bottom:6px}
+.dfold h4{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:13px;color:var(--muted)}
+.dfold h4 button{all:unset;cursor:pointer;font-weight:700}.dfold h4 button:hover{color:var(--accent);text-decoration:underline}
+.dfold h4 .n{font-size:12px;background:var(--line);border-radius:999px;padding:1px 8px}
+.drow{display:grid;grid-template-columns:40px 1fr auto auto;gap:12px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+.drow:hover{background:var(--sunken)}
+.drow .info{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:1px}
+.drow .info:focus-visible{outline:2px solid var(--accent);border-radius:6px}
+.drow .title{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drow .info:hover .title{color:var(--accent);text-decoration:underline}
+.drow .note{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .when{font-size:12px;color:var(--muted);white-space:nowrap}
+.drow .btn.sm{height:30px;padding:0 12px;font-size:13px;border-radius:9px}
+.ftype.sm{width:36px;height:40px;padding-bottom:4px;font-size:9.5px;border-radius:8px}
+.ftype.t-pdf{background:#F8E1DD;color:#A33A2B}.ftype.t-link{background:#DDE8F5;color:#2C5C8F}.ftype.t-html,.ftype.t-htm{background:#F5EBD8;color:#8A5A12}
+.ftype.t-xlsx,.ftype.t-csv{background:#DDF0E2;color:#24704A}.ftype.t-md,.ftype.t-txt{background:#ECE6F5;color:#5B3F8C}
+@media (max-width:760px){.docs-wrap{grid-template-columns:1fr}.folders{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.folder .nm{white-space:normal}.drow{grid-template-columns:36px 1fr auto}.drow .when{display:none}}
 .doc-detail dt{color:var(--muted);font-weight:700}.doc-detail dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .confirm{width:min(360px,92vw);padding:28px 24px 20px;text-align:center}
 .confirm-msg{font-size:17px;line-height:1.5;margin:0;font-weight:700;overflow-wrap:anywhere}
@@ -829,7 +853,7 @@ function viewOverview() {
     h("a", { href: "#wbs" }, h("span", { class: "k", text: "일정" }), h("span", { class: "v", text: dday || "—" }),
       h("span", { class: "d", text: toDate(o.start) || toDate(o.end) ? (fmtDate(o.start) || "?") + " ~ " + (fmtDate(o.end) || "?") : "프로젝트 기간을 입력하면 표시됩니다" })),
     h("a", { href: "#docs" }, h("span", { class: "k", text: "문서" }), h("span", { class: "v", text: S.docs.length + "건" }),
-      h("span", { class: "d", text: DOC_CATS.map(c => [c, S.docs.filter(d => d.category === c).length]).filter(x => x[1]).map(x => x[0] + " " + x[1]).join(" · ") || "등록된 문서 없음" })),
+      h("span", { class: "d", text: docFolders().map(c => [c, S.docs.filter(d => docFolder(d) === c).length]).filter(x => x[1]).map(x => x[0] + " " + x[1]).join(" · ") || "등록된 문서 없음" })),
     h("a", { href: "#meetings" }, h("span", { class: "k", text: "최근 회의" }), h("span", { class: "v", text: latest ? shortDate(latest.date) : "—" }),
       h("span", { class: "d", text: latest ? mtitle(latest) : "등록된 회의록 없음" }))));
 
@@ -900,26 +924,38 @@ function editMember(p) {
 }
 
 function extOf(name) { const m = /\.([a-z0-9]+)$/i.exec(name || ""); return m ? m[1].toLowerCase() : ""; }
+// 폴더 = 문서의 category 값. 기본 폴더에 팀원이 직접 만든 폴더를 더하고 「기타」는 맨 뒤
+const docFolder = d => d.category || "기타";
+const docFolders = () => [...new Set([...DOC_CATS.filter(c => c !== "기타"), ...S.docs.map(docFolder).filter(c => !DOC_CATS.includes(c)).sort(), "기타"])];
+function docFind(e) { S.docQ = e.target.value; const p = e.target.selectionStart; render(); const s = $(".dsearch"); if (s) { s.focus(); s.setSelectionRange(p, p); } }
 function viewDocs() {
-  const cats = ["전체", ...DOC_CATS];
-  const list = S.docs.filter(d => S.docCat === "전체" || d.category === S.docCat).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const head = h("div", { class: "chips", role: "group", "aria-label": "분류" }, cats.map(c => {
-    const n = c === "전체" ? S.docs.length : S.docs.filter(d => d.category === c).length;
-    return h("button", { class: "chip", type: "button", "aria-pressed": String(S.docCat === c), text: c + (n ? " " + n : ""), onclick: () => { S.docCat = c; render(); } });
-  }));
-  const rows = list.map(d => {
-    const url = docUrl(d);
-    return h("div", { class: "doc" },
-      h("div", { class: "ftype", text: d.assetId ? (extOf(d.fileName) || "file").slice(0, 4) : "link" }),
+  const all = docFolders(), cur = S.docCat === "전체" || all.includes(S.docCat) ? S.docCat : "전체";
+  const q = (S.docQ || "").toLowerCase();
+  const hit = d => !q || [d.title, d.fileName, d.note, docFolder(d)].join(" ").toLowerCase().includes(q);
+  const cnt = f => S.docs.filter(d => docFolder(d) === f).length;
+  const nav = h("nav", { class: "folders", "aria-label": "폴더" },
+    [["전체", S.docs.length], ...all.map(f => [f, cnt(f)])].map(([f, n]) => h("button", { type: "button", class: "folder", "aria-pressed": String(cur === f), onclick: () => { S.docCat = f; render(); } },
+      h("span", { class: "ic", "aria-hidden": "true", text: f === "전체" ? "▦" : n ? "📁" : "📂" }), h("span", { class: "nm", text: f }), h("span", { class: "n", text: n || "" }))));
+  const row = d => {
+    const url = docUrl(d), ext = d.assetId ? (extOf(d.fileName) || "file").slice(0, 4) : "link";
+    return h("div", { class: "drow" },
+      h("span", { class: "ftype sm t-" + ext, text: ext }),
       h("button", { class: "info", type: "button", title: "자세히 · 수정 · 삭제", onclick: () => docDetail(d) },
-        h("div", { class: "title" }, d.title || d.fileName || "제목 없음", h("span", { class: "tag", text: d.category || "기타" })),
-        h("div", { class: "meta", text: [d.assetId ? d.fileName : "외부 링크", fmtSize(d.size), d.createdAt && fmtDate(iso(new Date(d.createdAt))) + " 등록", d.updatedAt && fmtDate(iso(new Date(d.updatedAt))) + " 수정"].filter(Boolean).join(" · ") }),
-        d.note && h("div", { class: "note", text: d.note })),
-      h("div", { class: "row-actions" }, url && h("a", { class: "btn", href: url, target: "_blank", rel: "noopener", text: openLabel(d) })));
-  });
+        h("span", { class: "title", text: d.title || d.fileName || "제목 없음" }),
+        d.note && h("span", { class: "note", text: d.note.split("\n")[0] })),
+      h("span", { class: "when", text: fmtDate(iso(new Date(d.updatedAt || d.createdAt || Date.now()))) }),
+      url ? h("a", { class: "btn sm", href: url, target: "_blank", rel: "noopener", text: openLabel(d) }) : h("span"));
+  };
+  const newest = (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+  const groups = (cur === "전체" ? all : [cur]).map(f => [f, S.docs.filter(d => docFolder(d) === f && hit(d)).sort(newest)]).filter(g => g[1].length);
+  const body = groups.length ? groups.map(([f, ds]) => h("div", { class: "dfold" },
+      cur === "전체" && h("h4", null, h("button", { type: "button", onclick: () => { S.docCat = f; render(); } }, "📁 " + f), h("span", { class: "n", text: ds.length })),
+      ds.map(row)))
+    : h("div", { class: "empty", text: loadingOr("docs", q ? "「" + S.docQ + "」에 맞는 문서가 없습니다." : cur === "전체" ? "API 명세서, 기능명세서, 수행계획서 같은 문서를 등록하면 여기에 모입니다." : "이 폴더에 문서가 없습니다.") });
+  const search = h("input", { class: "dsearch", type: "search", placeholder: "문서 찾기 (제목 · 파일 이름 · 메모)", "aria-label": "문서 찾기", value: S.docQ || "",
+    oninput: e => { if (!e.isComposing) docFind(e) }, oncompositionend: docFind }); // 한글 조합 중에 다시 그리면 글자가 끊긴다
   return [panel("문서", [editable() && h("button", { class: "btn primary", type: "button", text: "문서 등록", onclick: addDoc })],
-    h("div", { class: "panel-body", style: "border-bottom:1px solid var(--line)" }, head),
-    rows.length ? h("div", null, rows) : h("div", { class: "empty", text: loadingOr("docs", S.docCat === "전체" ? "API 명세서, 기능명세서, 수행계획서 같은 문서를 등록하면 여기에 모입니다." : "이 분류에 등록된 문서가 없습니다.") }))];
+    h("div", { class: "docs-wrap" }, nav, h("div", { class: "docs-main" }, search, body)))];
 }
 // 같은 내용의 파일을 또 올리지 않도록 SHA-256을 같이 저장해 비교한다
 async function sha256(buf) { const d = await crypto.subtle.digest("SHA-256", buf); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
@@ -927,11 +963,11 @@ function docForm(d) { // d가 있으면 수정: 제목·분류·메모를 고치
   const isFile = d ? !!d.assetId : null, fields = [];
   if (assets && isFile !== false) fields.push({ name: "file", label: d ? "새 파일로 바꾸기 (선택)" : "파일", type: "file", hint: d ? "고른 파일로 내용이 바뀌고 이전 파일은 지워집니다. 지금 파일: " + (d.fileName || "") : "PDF, 이미지, 엑셀, 워드, 한글, ERD, Markdown 등 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
   if (isFile !== true) fields.push({ name: "link", label: d ? "링크" : assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: d ? "" : "구글 드라이브, 노션, GitHub 등 외부 문서 주소" });
-  fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "분류", type: "select", half: true, options: DOC_CATS.map(c => [c, c]) }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
+  fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "폴더", half: true, list: docFolders(), placeholder: "골라도 되고 새 이름을 써도 됩니다", hint: "목록에 없는 이름을 쓰면 새 폴더가 생깁니다." }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
   openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d } : { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
     onSubmit: async v => {
       const others = S.docs.filter(x => !d || x.id !== d.id);
-      const row = { title: v.title, category: v.category, note: v.note };
+      const row = { title: v.title, category: v.category.slice(0, 30) || "기타", note: v.note };
       let oldAsset = null;
       if (v.file) {
         if (v.file.size > 10 * 1048576) return "파일이 10MB를 넘습니다. 구글 드라이브에 올리고 링크로 등록해 주세요.";
@@ -964,7 +1000,7 @@ const addDoc = () => docForm();
 function openLabel(d) { const ct = d.contentType || ""; return d.assetId ? (/^(application\/pdf|image\/|video\/|text\/)|json$/.test(ct) || ["md", "csv", "txt", "json"].includes(extOf(d.fileName)) ? "열기" : "내려받기") : "링크 열기"; }
 function docDetail(d) { // 문서를 누르면 뜨는 창: 열기·수정·삭제를 여기에만 둔다
   const dlg = $("#dlg"), url = docUrl(d);
-  const rows = [["분류", d.category || "기타"], [d.assetId ? "파일" : "링크", d.assetId ? (d.fileName || "") + (d.size ? " · " + fmtSize(d.size) : "") : d.link],
+  const rows = [["폴더", docFolder(d)], [d.assetId ? "파일" : "링크", d.assetId ? (d.fileName || "") + (d.size ? " · " + fmtSize(d.size) : "") : d.link],
     ["등록", [d.createdAt && fmtDate(iso(new Date(d.createdAt))), d.by].filter(Boolean).join(" · ")], ["수정", d.updatedAt ? [fmtDate(iso(new Date(d.updatedAt))), d.updatedBy].filter(Boolean).join(" · ") : ""], ["메모", d.note]].filter(r => r[1]);
   dlg.replaceChildren(h("div", { class: "doc-detail" }, h("h3", { text: d.title || d.fileName || "제목 없음" }),
     h("button", { class: "x", type: "button", "aria-label": "닫기", title: "닫기", text: "✕", autofocus: true, onclick: () => dlg.close() }),
@@ -1423,7 +1459,7 @@ function viewMeetings() {
       h("div", { class: "scroll" }, h("div", { class: "cal" }, DOW.map(x => h("div", { class: "dow", text: x })), cells)))];
   }
   if (S.meetView === "decisions") return [panel("회의록", head, chips, decs.length
-    ? h("div", null, list.filter(mt => lines(mt.decisions).length).map(mt => h("section", { class: "dgroup" },
+    ? h("div", null, list.filter(mt => lines(mt.decisions).length).map(mt => h("div", { class: "dgroup" },
         h("button", { class: "dhead", type: "button", title: "회의록 열기", onclick: () => { open.add(mt.id); S.meetView = "notes"; render(); } },
           h("span", { class: "date", text: fmtDate(mt.date, true) || "날짜 없음" }), h("span", { class: "tag", text: MEETTYPES[mtype(mt)] }), h("b", { text: mtitle(mt) }), h("small", { text: lines(mt.decisions).length + "건" })),
         h("ol", { class: "dlist" }, lines(mt.decisions).map(l => {
