@@ -226,6 +226,7 @@ tr.phase .gantt .track{background:var(--line)}
 .viewer-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(#EEF1E1,#E3E7D2)}
 .viewer-head h3{margin:0}
 .viewer-body{overflow:auto;padding:22px 28px;background:#fff}
+.viewer.page{width:96vw;max-width:none;height:94vh;max-height:none}.viewer.page .viewer-body{padding:0;flex:1;overflow:hidden}.viewer.page iframe{display:block;width:100%;height:100%;border:0}
 .md{line-height:1.75;font-size:15px;color:var(--ink);overflow-wrap:anywhere;max-width:820px;margin:0 auto}
 .md h1,.md h2,.md h3,.md h4{font-family:var(--font-display);font-weight:400;line-height:1.35;margin:1.4em 0 .5em}
 .md h1{font-size:28px;margin-top:0}.md h2{font-size:22px;padding-bottom:6px;border-bottom:1px solid var(--line)}.md h3{font-size:18px}
@@ -570,7 +571,7 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const STATUS = { todo: "예정", doing: "진행 중", done: "완료", hold: "보류" };
 const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
   mp4: "video/mp4", webm: "video/webm", csv: "text/csv", md: "text/markdown", json: "application/json",
-  txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
+  html: "text/html", htm: "text/html", txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
 
 const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "cal", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
   docCat: "전체", previewId: null, previewText: {}, openMeet: null };
@@ -725,7 +726,10 @@ async function openViewer(d, id) {
   try {
     const blob = await assets.blob(id), text = decodeText(await blob.arrayBuffer());
     blobUrl = URL.createObjectURL(blob);
-    const ext = extOf(d.fileName);
+    const ext = extOf(d.fileName), page = ext === "html" || ext === "htm" || d.contentType === "text/html";
+    v.classList.toggle("page", page);
+    // HTML은 격리된 틀에서 연다: 스크립트는 돌지만 허브의 로그인 · 데이터에는 닿지 못한다(allow-same-origin 없음)
+    if (page) return body.replaceChildren(h("iframe", { sandbox: "allow-scripts", srcdoc: text, title: d.title || d.fileName || "문서" }));
     if (ext === "md" || d.contentType === "text/markdown") body.replaceChildren(h("article", { class: "md" }));
     if (body.firstChild && body.firstChild.classList.contains("md")) body.firstChild.innerHTML = await mdToHtml(text);
     else if (ext === "csv") { const rows = csvRows(text).filter(r => r.some(c => c.trim())); body.replaceChildren(h("div", { class: "scroll" }, h("table", { class: "csv" }, rows.map((r, i) => h("tr", null, r.map(c => h(i ? "td" : "th", { text: c }))))))); }
@@ -961,7 +965,7 @@ function viewDocs() {
 async function sha256(buf) { const d = await crypto.subtle.digest("SHA-256", buf); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function docForm(d) { // d가 있으면 수정: 제목·분류·메모를 고치거나 파일(링크)을 새것으로 바꾼다
   const isFile = d ? !!d.assetId : null, fields = [];
-  if (assets && isFile !== false) fields.push({ name: "file", label: d ? "새 파일로 바꾸기 (선택)" : "파일", type: "file", hint: d ? "고른 파일로 내용이 바뀌고 이전 파일은 지워집니다. 지금 파일: " + (d.fileName || "") : "PDF, 이미지, 엑셀, 워드, 한글, ERD, Markdown 등 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
+  if (assets && isFile !== false) fields.push({ name: "file", label: d ? "새 파일로 바꾸기 (선택)" : "파일", type: "file", hint: d ? "고른 파일로 내용이 바뀌고 이전 파일은 지워집니다. 지금 파일: " + (d.fileName || "") : "PDF, 이미지, HTML, 엑셀, 워드, 한글, ERD, Markdown 등 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
   if (isFile !== true) fields.push({ name: "link", label: d ? "링크" : assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: d ? "" : "구글 드라이브, 노션, GitHub 등 외부 문서 주소" });
   fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "폴더", half: true, list: docFolders(), placeholder: "골라도 되고 새 이름을 써도 됩니다", hint: "목록에 없는 이름을 쓰면 새 폴더가 생깁니다." }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
   openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d } : { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
@@ -1179,10 +1183,12 @@ function viewTasks() {
         : h("div", { class: "muted", text: loadingOr("tasks", "프론트와 백엔드가 서로 요청하거나 진행 상황을 공유할 업무를 등록하세요. 업무마다 댓글로 이야기를 이어 갈 수 있습니다.") })))];
 }
 const docIdsOf = t => [...new Set([...(t.docIds || []), ...(t.docId ? [t.docId] : [])])]; // 옛 업무·API는 docId 하나
+// 새 업무 설명 칸에 미리 넣는 양식 (팀장 운영 계획 6.1). 담당자 · 기한 · 상태는 위 칸에 따로 있다
+const TASK_FORM = "[왜] \n[완료 기준] \n[리뷰어] \n[선행 · 연결] \n[막히면] 오후 스크럼에서 바로 말하기";
 function editWork(t, preset) {
   const me = meMember();
-  openForm({ title: t ? "업무 수정" : "업무 등록", values: t ? { ...t, docIds: docIdsOf(t) } : { part: (me && PARTS[me.part] && me.part) || "fe", to: "", status: "todo", author: whoAmI(), ...(preset || {}) }, fields: [
-    { name: "title", label: "제목", required: true, placeholder: "예: 로그인 응답에 닉네임 필드 추가" },
+  openForm({ title: t ? "업무 수정" : "업무 등록", values: t ? { ...t, docIds: docIdsOf(t) } : { part: (me && PARTS[me.part] && me.part) || "fe", to: "", status: "todo", author: whoAmI(), desc: TASK_FORM, ...(preset || {}) }, fields: [
+    { name: "title", label: "제목", required: true, placeholder: "[WBS 코드] 끝나면 되는 것 — 예: [3.2.1] 가입 API 테스트 통과" },
     { name: "part", label: "담당 파트", type: "select", half: true, options: Object.entries(PARTS) },
     { name: "to", label: "요청 대상", type: "select", half: true, options: [["", "없음"], ["fe", "프론트에 요청"], ["be", "백엔드에 요청"]] },
     { name: "svc", label: "서비스", type: "select", options: [["", "미분류"], ...Object.entries(SVCS)], hint: "어느 서비스 묶음의 일인지. 업무 탭에서 서비스별로 모아 볼 수 있습니다." },
