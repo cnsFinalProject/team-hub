@@ -1127,10 +1127,11 @@ function viewTasks() {
   const cnt = {}; for (const c of S.comments) cnt[c.taskId] = (cnt[c.taskId] || 0) + 1;
   const chips = h("div", { class: "chips", role: "group", "aria-label": "파트" }, [["all", "전체"], ...Object.entries(PARTS)].map(([k, label]) =>
     h("button", { class: "chip", type: "button", "aria-pressed": String(f === k), text: label, onclick: () => { S.taskPart = k; render(); } })));
-  // 서비스 버튼: 개수는 파트 필터를 거친 업무 기준
-  const inPart = S.tasks.filter(t => f === "all" || t.part === f || t.to === f), nSvc = k => inPart.filter(t => k === "all" || svcOf(t) === k).length;
-  const svcChips = h("div", { class: "chips", role: "group", "aria-label": "서비스" }, [["all", "모든 서비스"], ...Object.entries(SVCS), ["none", "미분류"]].filter(([k]) => k === "all" || k === sv || nSvc(k)).map(([k, label]) =>
-    h("button", { class: "chip", type: "button", "aria-pressed": String(sv === k), text: label + " " + nSvc(k), onclick: () => { S.taskSvc = k; render(); } })));
+  // 서비스 버튼: 파트 필터를 거친 업무 기준. 숫자는 완료를 뺀 남은 일(할 일 · 진행 중 · 확인 요청)만 센다
+  const inPart = S.tasks.filter(t => f === "all" || t.part === f || t.to === f), inSvc = k => inPart.filter(t => k === "all" || svcOf(t) === k);
+  const nOpen = k => inSvc(k).filter(t => t.status !== "done").length;
+  const svcChips = h("div", { class: "chips", role: "group", "aria-label": "서비스" }, [["all", "모든 서비스"], ...Object.entries(SVCS), ["none", "미분류"]].filter(([k]) => k === "all" || k === sv || inSvc(k).length).map(([k, label]) =>
+    h("button", { class: "chip", type: "button", "aria-pressed": String(sv === k), text: nOpen(k) ? label + " " + nOpen(k) : label, title: "남은 일(완료 제외) " + nOpen(k) + "건", onclick: () => { S.taskSvc = k; render(); } })));
   // 검색: 한글 조합 중에는 다시 그리지 않고, 다시 그린 뒤 입력칸에 포커스를 돌려준다
   const search = h("input", { id: "task-q", type: "search", class: "task-q", placeholder: "업무 검색 (제목·내용·담당자·작성자)", "aria-label": "업무 검색" });
   search.value = S.taskQ || "";
