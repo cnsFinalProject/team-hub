@@ -947,10 +947,10 @@ function viewDocs() {
       h("button", { class: "info", type: "button", title: "자세히 · 수정 · 삭제", onclick: () => docDetail(d) },
         h("span", { class: "title", text: d.title || d.fileName || "제목 없음" }),
         d.note && h("span", { class: "note", text: d.note.split("\n")[0] })),
-      h("span", { class: "when", text: fmtDate(iso(new Date(d.updatedAt || d.createdAt || Date.now()))) }),
+      h("span", { class: "when", text: fmtDate(iso(new Date(d.createdAt || d.updatedAt || Date.now()))) }),
       url ? h("a", { class: "btn sm", href: url, target: "_blank", rel: "noopener", text: openLabel(d) }) : h("span"));
   };
-  const newest = (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+  const newest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0); // 등록한 날짜 최신순
   const groups = (cur === "전체" ? all : [cur]).map(f => [f, S.docs.filter(d => docFolder(d) === f && hit(d)).sort(newest)]).filter(g => g[1].length);
   const body = groups.length ? groups.map(([f, ds]) => h("div", { class: "dfold" },
       cur === "전체" && h("h4", null, h("button", { type: "button", onclick: () => { S.docCat = f; render(); } }, "📁 " + f), h("span", { class: "n", text: ds.length })),
@@ -1144,8 +1144,7 @@ function viewTasks() {
   search.addEventListener("compositionend", apply);
   const cols = Object.entries(TSTATUS).map(([st, label]) => {
     const items = list.filter(t => (TSTATUS[t.status] ? t.status : "todo") === st)
-      .sort(st === "done" ? (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) // 완료는 최근에 끝낸 것부터
-        : (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || (a.createdAt || 0) - (b.createdAt || 0));
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // 모든 칸이 등록한 날짜 최신순
     const limit = q ? Infinity : st === "done" ? 3 : 5, more = items.length - limit, opened = !!(S.colOpen && S.colOpen.has(st)); // 검색 중에는 다 보여 준다
     const toggle = more > 0 && h("button", { class: "more", type: "button", "aria-expanded": String(opened), text: opened ? "접기" : "더 보기 +" + more,
       onclick: () => { S.colOpen = S.colOpen || new Set(); opened ? S.colOpen.delete(st) : S.colOpen.add(st); render(); } });
@@ -1431,7 +1430,7 @@ function editEvent(e, date) {
 }
 
 function viewMeetings() {
-  const all = S.meetings.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || mtime(a).localeCompare(mtime(b)) || (a.createdAt || 0) - (b.createdAt || 0));
+  const all = S.meetings.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // 등록한 날짜 최신순
   const list = all.filter(mt => S.meetType === "all" || mtype(mt) === S.meetType);
   if (S.openMeet === null && list[0]) S.openMeet = new Set([list[0].id]);
   const open = S.openMeet || new Set();
