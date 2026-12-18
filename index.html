@@ -1784,7 +1784,7 @@ function viewChat() {
 
 /* ---------- shell ---------- */
 /* ---------- 알림 종 ----------
-   새 소식 = 최근 7일 동안 다른 사람이 한 일 중 나와 관련된 것. 읽은 시각은 이 브라우저에 둔다(대화 탭과 같은 방식) */
+   새 소식 = 최근 7일 동안 다른 사람이 한 일 중 나에게 해당하는 것만(팀 전체 소식인 새 문서 · 회의록 · 대화는 넣지 않는다). 읽은 시각은 이 브라우저에 둔다(대화 탭과 같은 방식) */
 const notiSeen = () => { try { return +localStorage.getItem("hub-noti-seen") || 0; } catch (e) { return 0; } };
 const markNotiSeen = () => { try { localStorage.setItem("hub-noti-seen", Date.now()); } catch (e) {} };
 const ago = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.floor(m / 60) + "시간 전" : Math.floor(m / 1440) + "일 전"; };
@@ -1795,7 +1795,7 @@ function notiFeed() {
   for (const t of S.tasks) {
     if ((t.createdAt || 0) < since || t.authorUid === meId) continue;
     if (names(t.assignee).some(n => my.has(n))) out.push({ at: t.createdAt, ic: "📌", tt: (t.author || "팀원") + "님이 나에게 업무를 맡겼어요", sb: t.title, go: go(t) });
-    else if (part && t.to === part) out.push({ at: t.createdAt, ic: "📨", tt: PARTS[part] + " 파트로 요청이 왔어요", sb: t.title, go: go(t) });
+    else if (part && t.to === part && !names(t.assignee).length) out.push({ at: t.createdAt, ic: "📨", tt: PARTS[part] + " 파트로 요청이 왔어요", sb: t.title, go: go(t) });
   }
   for (const c of S.comments) {
     if (c.by === meId || (c.at || 0) < since) continue;
@@ -1807,10 +1807,6 @@ function notiFeed() {
     const m = /^업무 (.+?): (.+)$/.exec(a.text || ""), t = m && Object.values(TSTATUS).includes(m[1]) && S.tasks.find(x => (x.title || "") === m[2]);
     if (t && mineT(t)) out.push({ at: a.at, ic: m[1] === TSTATUS.done ? "✅" : "🔄", tt: who(a.by) + "님이 「" + m[1] + "」(으)로 바꿨어요", sb: t.title, go: go(t) });
   }
-  for (const d of S.docs) if ((d.createdAt || 0) >= since && !my.has(d.by))
-    out.push({ at: d.createdAt, ic: "📄", tt: "새 문서가 올라왔어요", sb: (d.title || d.fileName || "") + (d.by ? " · " + d.by : ""), go: () => { S.docCat = "전체"; location.hash = "docs"; } });
-  for (const mt of S.meetings) if ((mt.createdAt || 0) >= since && mt.by !== meId)
-    out.push({ at: mt.createdAt, ic: "📝", tt: "새 회의록이 올라왔어요", sb: mtitle(mt) + (mt.date ? " · " + shortDate(mt.date) : ""), go: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); location.hash = "meetings"; } });
   return out.filter(x => x.at).sort((a, b) => b.at - a.at).slice(0, 40);
 }
 function notiTodo() { // WBS 시트에서 내가 맡은 줄 중 기한 지남 · 오늘 마감
@@ -1831,7 +1827,7 @@ function renderBell() {
   if (S.notiOpen) drawNoti(feed, todo);
 }
 function drawNoti(feed, todo) {
-  const seen = S.notiSeenAt || 0, chatN = chatUnread();
+  const seen = S.notiSeenAt || 0;
   const item = (x, isNew) => h("button", { class: "noti-item" + (isNew ? " new" : ""), type: "button", onclick: () => { closeNoti(); x.go(); } },
     h("span", { class: "ic" + (x.late ? " crit" : ""), "aria-hidden": "true", text: x.ic }),
     h("span", null, h("div", { class: "tt", text: x.tt }), x.sb && h("div", { class: "sb", text: x.sb })),
@@ -1839,11 +1835,10 @@ function drawNoti(feed, todo) {
   const me = meMember(), more = todo.length - 3;
   $("#noti").replaceChildren(...[
     h("div", { class: "noti-head" }, h("h2", { text: "알림" }), feed.some(x => x.at > seen) && h("button", { class: "lnk", type: "button", text: "모두 읽음", onclick: e => { e.stopPropagation(); S.notiSeenAt = Date.now(); renderBell(); } })),
-    chatN ? h("div", { class: "noti-sec" }, item({ ic: "🗨️", tt: "대화에 새 메시지 " + chatN + "개", go: () => { location.hash = "chat"; } })) : null,
     todo.length ? h("div", { class: "noti-sec" }, h("h3", { text: "오늘 챙길 내 작업 " + todo.length }), todo.slice(0, 3).map(x => item(x)),
       more > 0 && item({ ic: "➕", tt: "WBS에서 " + more + "개 더 보기", go: () => { S.wbsWho = me.name; S.wbsView = "left"; location.hash = "wbs"; render(); } })) : null,
-    h("div", { class: "noti-sec" }, h("h3", { text: "최근 7일 소식" }), feed.length ? feed.map(x => item(x, x.at > seen)) : h("div", { class: "noti-empty", text: "새 소식이 없어요." })),
-    h("div", { class: "noti-foot", text: "나에게 맡겨진 업무 · 내 파트 요청 · 내 업무의 댓글과 상태 · 새 문서와 회의록" })].filter(Boolean));
+    h("div", { class: "noti-sec" }, h("h3", { text: "최근 7일 · 나에게 온 소식" }), feed.length ? feed.map(x => item(x, x.at > seen)) : h("div", { class: "noti-empty", text: "나에게 온 소식이 없어요." })),
+    h("div", { class: "noti-foot", text: "나에게 맡겨진 업무 · 담당자 없이 내 파트로 온 요청 · 내 업무의 댓글과 상태 변경 · 내 WBS 마감" })].filter(Boolean));
 }
 function openNoti() {
   S.notiOpen = true; S.notiSeenAt = notiSeen(); markNotiSeen(); // 열면 읽음. 열려 있는 동안은 새 것 표시를 남겨 둔다
