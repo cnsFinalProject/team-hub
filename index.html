@@ -431,6 +431,38 @@ dialog h3{padding:20px 20px 12px;font-size:17px}
 .form-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 20px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:12px 16px;border-radius:12px;font-size:14px;max-width:calc(100vw - 32px);z-index:20}
 #toast[hidden]{display:none}
+/* 알림 종 */
+header.top .wrap{position:relative}
+.brand .bell{margin-left:auto;position:relative;flex:none;width:40px;height:40px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent-deep);display:grid;place-items:center;cursor:pointer;box-shadow:var(--lift-sm)}
+.brand .bell[hidden]{display:none}
+.brand .bell:not([hidden])+.flag{margin-left:0}
+.brand .bell:hover,.brand .bell[aria-expanded="true"]{background:#DCE0C8}
+.bell svg{width:22px;height:22px}
+.bell .badge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--crit);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.bell .badge.dot{min-width:11px;width:11px;height:11px;padding:0;top:-2px;right:-2px}
+.bell .badge[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){.bell.ring svg{animation:ring .9s ease 1;transform-origin:50% 10%}}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+.noti{position:absolute;right:0;top:68px;width:min(400px,calc(100vw - 24px));max-height:min(72vh,640px);overflow:auto;background:var(--surface);border-radius:20px;box-shadow:0 20px 40px rgba(53,60,36,.28);z-index:10}
+.noti[hidden]{display:none}.noti:focus{outline:none}
+.noti-head{position:sticky;top:0;z-index:1;background:linear-gradient(#EEF1E1,#E3E7D2);display:flex;align-items:center;gap:8px;padding:12px 16px}
+.noti-head h2{font-family:var(--font-display);font-weight:400;font-size:20px;flex:1}
+.noti-head .lnk{all:unset;cursor:pointer;font-size:13px;font-weight:600;color:var(--accent-deep);padding:4px 8px;border-radius:8px}
+.noti-head .lnk:hover{background:rgba(255,255,255,.6)}
+.noti-sec{padding:6px 8px}.noti-sec+.noti-sec{border-top:1px solid var(--line)}
+.noti-sec h3{font-size:12px;color:var(--muted);font-weight:700;margin:6px 8px 2px}
+.noti-item{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;padding:10px 8px;border-radius:14px;align-items:start}
+.noti-item:hover{background:var(--sunken)}
+.noti-item:focus-visible,.noti-head .lnk:focus-visible,.brand .bell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.noti-item .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);font-size:16px}
+.noti-item .ic.crit{background:var(--crit-soft)}
+.noti-item .tt{font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.noti-item .sb{font-size:13px;color:var(--muted);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.noti-item .tm{font-size:12px;color:var(--faint);white-space:nowrap;padding-top:2px}
+.noti-item.new{background:#F7F8EE}
+.noti-item.new .tt::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--crit);margin:0 6px 2px 0;vertical-align:middle}
+.noti-empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:14px}
+.noti-foot{padding:10px 16px 14px;font-size:12px;color:var(--faint);text-align:center}
 
 @media (max-width:560px){
   .facts,.meet-body{grid-template-columns:1fr;gap:2px 0}
@@ -571,7 +603,8 @@ dialog h3,.tdlg-head h3{font-family:var(--font-display);font-weight:400;font-siz
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><img class="otter" src="assets/otter.png" alt="" width="52" height="50"><span class="logo"><b>바로바로</b><small>BaroBorrow</small></span><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><button class="flag" id="auth-btn" type="button" hidden></button></div>
+    <div class="brand"><img class="otter" src="assets/otter.png" alt="" width="52" height="50"><span class="logo"><b>바로바로</b><small>BaroBorrow</small></span><h1 id="team-name">팀 프로젝트 허브</h1><span class="sub" id="team-sub"></span><button class="bell" id="noti-btn" type="button" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="noti" aria-label="알림"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.4l-1.6 2.9A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.7L18 12.4V9a6 6 0 0 0-6-6Z" fill="currentColor"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="badge" hidden></span></button><button class="flag" id="auth-btn" type="button" hidden></button></div>
+    <div class="noti" id="noti" role="dialog" aria-label="알림" tabindex="-1" hidden></div>
     <nav class="tabs" id="tabs" aria-label="섹션"></nav>
   </div>
 </header>
@@ -1702,7 +1735,7 @@ function editMeeting(mt, date) {
       const nd = String(v.decisions || "").split("\n").filter(x => x.trim()).length;
       notifyTo("meet", (mt ? "✏️ 회의록 수정 · " : "📝 회의록 작성 · ") + "[" + MEETTYPES[mtype(v)] + "] **" + mtitle(v) + "** " + fmtDate(v.date) + (nd ? " · 결정 사항 " + nd + "건" : "") + " (" + whoAmI() + ")\n" + linkTo("meetings"));
       if (mt) await db.doc("meetings/" + mt.id).set({ ...v, createdAt: mt.createdAt || Date.now() });
-      else { const ref = await db.collection("meetings").add({ ...v, createdAt: Date.now() }); (S.openMeet = S.openMeet || new Set()).add(ref.id); }
+      else { const ref = await db.collection("meetings").add({ ...v, createdAt: Date.now(), by: meId || null }); (S.openMeet = S.openMeet || new Set()).add(ref.id); }
     } });
 }
 
@@ -1750,6 +1783,83 @@ function viewChat() {
 }
 
 /* ---------- shell ---------- */
+/* ---------- 알림 종 ----------
+   새 소식 = 최근 7일 동안 다른 사람이 한 일 중 나와 관련된 것. 읽은 시각은 이 브라우저에 둔다(대화 탭과 같은 방식) */
+const notiSeen = () => { try { return +localStorage.getItem("hub-noti-seen") || 0; } catch (e) { return 0; } };
+const markNotiSeen = () => { try { localStorage.setItem("hub-noti-seen", Date.now()); } catch (e) {} };
+const ago = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.floor(m / 60) + "시간 전" : Math.floor(m / 1440) + "일 전"; };
+function notiFeed() {
+  const my = new Set(myNames()), me = meMember(), part = me && PARTS[me.part] ? me.part : "", since = Date.now() - 7 * 864e5, out = [];
+  const who = uid => S.names[uid] || "팀원", go = t => () => openTask(t.id);
+  const mineT = t => names(t.assignee).some(n => my.has(n)) || t.authorUid === meId || my.has(t.author);
+  for (const t of S.tasks) {
+    if ((t.createdAt || 0) < since || t.authorUid === meId) continue;
+    if (names(t.assignee).some(n => my.has(n))) out.push({ at: t.createdAt, ic: "📌", tt: (t.author || "팀원") + "님이 나에게 업무를 맡겼어요", sb: t.title, go: go(t) });
+    else if (part && t.to === part) out.push({ at: t.createdAt, ic: "📨", tt: PARTS[part] + " 파트로 요청이 왔어요", sb: t.title, go: go(t) });
+  }
+  for (const c of S.comments) {
+    if (c.by === meId || (c.at || 0) < since) continue;
+    const t = S.tasks.find(x => x.id === c.taskId);
+    if (t && mineT(t)) out.push({ at: c.at, ic: "💬", tt: who(c.by) + "님이 댓글을 남겼어요", sb: (t.title || "") + " — " + (c.text || ""), go: go(t) });
+  }
+  for (const a of S.activity) { // 상태 변경은 활동 기록 「업무 진행 중: 제목」에서 찾는다
+    if (a.by === meId || (a.at || 0) < since) continue;
+    const m = /^업무 (.+?): (.+)$/.exec(a.text || ""), t = m && Object.values(TSTATUS).includes(m[1]) && S.tasks.find(x => (x.title || "") === m[2]);
+    if (t && mineT(t)) out.push({ at: a.at, ic: m[1] === TSTATUS.done ? "✅" : "🔄", tt: who(a.by) + "님이 「" + m[1] + "」(으)로 바꿨어요", sb: t.title, go: go(t) });
+  }
+  for (const d of S.docs) if ((d.createdAt || 0) >= since && !my.has(d.by))
+    out.push({ at: d.createdAt, ic: "📄", tt: "새 문서가 올라왔어요", sb: (d.title || d.fileName || "") + (d.by ? " · " + d.by : ""), go: () => { S.docCat = "전체"; location.hash = "docs"; } });
+  for (const mt of S.meetings) if ((mt.createdAt || 0) >= since && mt.by !== meId)
+    out.push({ at: mt.createdAt, ic: "📝", tt: "새 회의록이 올라왔어요", sb: mtitle(mt) + (mt.date ? " · " + shortDate(mt.date) : ""), go: () => { (S.openMeet = S.openMeet || new Set()).add(mt.id); location.hash = "meetings"; } });
+  return out.filter(x => x.at).sort((a, b) => b.at - a.at).slice(0, 40);
+}
+function notiTodo() { // WBS 시트에서 내가 맡은 줄 중 기한 지남 · 오늘 마감
+  const me = meMember(), t = today();
+  if (!S.sheet || !me) return [];
+  return S.sheet.real.filter(r => ownersOf(r.owner).includes(me.name) && r.status !== "done" && r.status !== "hold" && r.end && r.end <= t).sort((a, b) => a.end.localeCompare(b.end))
+    .map(r => ({ late: r.end < t, ic: r.end < t ? "⏰" : "🎯", tt: r.code + " " + r.name, sb: r.end < t ? shortDate(r.end) + "까지였어요 · 기한 지남" : "오늘 마감", go: () => { S.wbsWho = me.name; S.wbsView = r.end < t ? "late" : "left"; location.hash = "wbs"; render(); } }));
+}
+function renderBell() {
+  const btn = $("#noti-btn");
+  btn.hidden = !db || !meId;
+  if (btn.hidden) return closeNoti();
+  const feed = notiFeed(), n = feed.filter(x => x.at > notiSeen()).length, todo = notiTodo(), badge = btn.querySelector(".badge");
+  badge.hidden = !n && !todo.length; badge.textContent = n ? (n > 99 ? "99+" : String(n)) : ""; badge.classList.toggle("dot", !n);
+  btn.setAttribute("aria-label", "알림" + (n ? ", 새 소식 " + n + "개" : "") + (todo.length ? ", 챙길 작업 " + todo.length + "개" : ""));
+  if (S.status === "ready" && S.notiN != null && n > S.notiN) { btn.classList.remove("ring"); void btn.offsetWidth; btn.classList.add("ring"); } // 새 소식이 오면 살짝 흔든다
+  if (S.status === "ready") S.notiN = n;
+  if (S.notiOpen) drawNoti(feed, todo);
+}
+function drawNoti(feed, todo) {
+  const seen = S.notiSeenAt || 0, chatN = chatUnread();
+  const item = (x, isNew) => h("button", { class: "noti-item" + (isNew ? " new" : ""), type: "button", onclick: () => { closeNoti(); x.go(); } },
+    h("span", { class: "ic" + (x.late ? " crit" : ""), "aria-hidden": "true", text: x.ic }),
+    h("span", null, h("div", { class: "tt", text: x.tt }), x.sb && h("div", { class: "sb", text: x.sb })),
+    x.at ? h("span", { class: "tm", text: ago(x.at) }) : h("span"));
+  const me = meMember(), more = todo.length - 3;
+  $("#noti").replaceChildren(...[
+    h("div", { class: "noti-head" }, h("h2", { text: "알림" }), feed.some(x => x.at > seen) && h("button", { class: "lnk", type: "button", text: "모두 읽음", onclick: e => { e.stopPropagation(); S.notiSeenAt = Date.now(); renderBell(); } })),
+    chatN ? h("div", { class: "noti-sec" }, item({ ic: "🗨️", tt: "대화에 새 메시지 " + chatN + "개", go: () => { location.hash = "chat"; } })) : null,
+    todo.length ? h("div", { class: "noti-sec" }, h("h3", { text: "오늘 챙길 내 작업 " + todo.length }), todo.slice(0, 3).map(x => item(x)),
+      more > 0 && item({ ic: "➕", tt: "WBS에서 " + more + "개 더 보기", go: () => { S.wbsWho = me.name; S.wbsView = "left"; location.hash = "wbs"; render(); } })) : null,
+    h("div", { class: "noti-sec" }, h("h3", { text: "최근 7일 소식" }), feed.length ? feed.map(x => item(x, x.at > seen)) : h("div", { class: "noti-empty", text: "새 소식이 없어요." })),
+    h("div", { class: "noti-foot", text: "나에게 맡겨진 업무 · 내 파트 요청 · 내 업무의 댓글과 상태 · 새 문서와 회의록" })].filter(Boolean));
+}
+function openNoti() {
+  S.notiOpen = true; S.notiSeenAt = notiSeen(); markNotiSeen(); // 열면 읽음. 열려 있는 동안은 새 것 표시를 남겨 둔다
+  $("#noti").hidden = false; $("#noti-btn").setAttribute("aria-expanded", "true"); renderBell();
+  $("#noti").focus(); // 창에 포커스만 두고, Tab으로 항목을 고른다
+}
+function closeNoti(back) {
+  if (!S.notiOpen) return;
+  S.notiOpen = false; $("#noti").hidden = true; $("#noti-btn").setAttribute("aria-expanded", "false");
+  if (back) $("#noti-btn").focus();
+  renderBell();
+}
+$("#noti-btn").addEventListener("click", e => { e.stopPropagation(); S.notiOpen ? closeNoti() : openNoti(); });
+document.addEventListener("click", e => { if (S.notiOpen && e.target.isConnected && !e.target.closest("#noti")) closeNoti(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.notiOpen) closeNoti(true); });
+
 function render() {
   const o = S.ov || {};
   $("#team-name").textContent = o.team || "팀 프로젝트 허브";
@@ -1765,6 +1875,7 @@ function render() {
   $("#main").replaceChildren(...top, ...view);
   window.scrollTo(0, y);
   if (S.taskOpen) renderTaskDlg();
+  renderBell();
   if (!S.askedMe && editable() && meId && S.profilesLoaded && S.loaded.members && S.members.length && !$("#dlg").open && !S.members.some(p => myNames().includes(p.name))) { S.askedMe = true; askWhoAmI(); }
 }
 function route() { const id = location.hash.slice(1); S.tab = TABS.some(t => t[0] === id) ? id : "overview"; render(); }
