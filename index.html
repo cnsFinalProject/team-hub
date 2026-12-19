@@ -547,6 +547,18 @@ nav.tabs .tab-ind ~ a[aria-current="page"]{background:transparent;box-shadow:non
 @keyframes tabInL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 #main.tab-in-r{animation:tabInR .3s cubic-bezier(.22,.9,.24,1)}
 #main.tab-in-l{animation:tabInL .3s cubic-bezier(.22,.9,.24,1)}
+/* 세부 탭 · 필터도 같은 효과: 선택 알약이 미끄러지고, 아래 내용이 옮긴 방향에서 들어온다 */
+.has-ind{position:relative}
+.has-ind > button{position:relative;z-index:1}
+.has-ind > button[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
+.pill-ind{position:absolute;left:0;top:0;pointer-events:none;z-index:0;border-radius:999px;background:var(--accent)}
+.seg > .pill-ind{border-radius:9px;background:linear-gradient(#FFFFFF,#F4F4EE);box-shadow:0 2px 0 #C9CDB4}
+.pill-ind.go{transition:transform .34s cubic-bezier(.22,.9,.24,1),width .34s cubic-bezier(.22,.9,.24,1),height .34s cubic-bezier(.22,.9,.24,1)}
+@keyframes subInR{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes subInL{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.sub-in-r{animation:subInR .26s cubic-bezier(.22,.9,.24,1)}
+.sub-in-l{animation:subInL .26s cubic-bezier(.22,.9,.24,1)}
+@media (prefers-reduced-motion:reduce){.pill-ind.go{transition:none}.sub-in-r,.sub-in-l{animation:none}}
 @media (prefers-reduced-motion:reduce){.tab-ind.ready{transition:none}#main.tab-in-r,#main.tab-in-l{animation:none}nav.tabs a:active{transform:none}}
 nav.tabs .n{background:rgba(255,255,255,.55);color:var(--muted);font-family:var(--font-body);font-weight:700}
 section.panel{background:linear-gradient(#FFFFFF,#FAFAF5);border-radius:var(--r);box-shadow:var(--gloss),var(--lift)}
@@ -1891,10 +1903,30 @@ function render() {
     m.classList.remove("tab-in-l", "tab-in-r"); void m.offsetWidth; m.classList.add(ix(S.tab) > ix(S.lastTab) ? "tab-in-r" : "tab-in-l");
     if (act && (act.offsetLeft < nav.scrollLeft || act.offsetLeft + act.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollTo({ left: act.offsetLeft - 16, behavior: "smooth" });
   }
+  slidePills(S.lastTab === S.tab);
   S.lastTab = S.tab;
   if (S.taskOpen) renderTaskDlg();
   renderBell();
   if (!S.askedMe && editable() && meId && S.profilesLoaded && S.loaded.members && S.members.length && !$("#dlg").open && !S.members.some(p => myNames().includes(p.name))) { S.askedMe = true; askWhoAmI(); }
+}
+// 다시 그릴 때마다 버튼이 새로 만들어지므로, 지난 위치를 기억해 두었다가 거기서 새 위치로 옮긴다
+function slidePills(sameTab) {
+  const seen = {}, old = S.pills || {}; S.pills = {};
+  for (const g of $("#main").querySelectorAll(".seg:not(.nav), .chips, .filters")) {
+    const btns = [...g.children].filter(b => b.tagName === "BUTTON"), on = btns.find(b => b.getAttribute("aria-pressed") === "true");
+    if (!on) continue;
+    g.classList.add("has-ind"); // 먼저 기준 상자로 만들어야 offsetLeft가 묶음 안 위치가 된다
+    const name = g.getAttribute("aria-label") || "", key = name + "#" + (seen[name] = (seen[name] || 0) + 1);
+    const pos = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight, i: btns.indexOf(on) }; S.pills[key] = pos;
+    const ind = h("span", { class: "pill-ind", "aria-hidden": "true" }); g.prepend(ind);
+    const put = p => { ind.style.width = p.w + "px"; ind.style.height = p.h + "px"; ind.style.transform = "translate(" + p.x + "px," + p.y + "px)"; };
+    const prev = sameTab && old[key];
+    if (!prev || prev.i === pos.i) { put(pos); continue; }
+    put(prev); void ind.offsetWidth; ind.classList.add("go"); put(pos);
+    // 이 버튼 묶음 아래(뒤)에 있는 내용만 들어오는 효과
+    const cls = pos.i > prev.i ? "sub-in-r" : "sub-in-l";
+    for (let n = g; n && n.id !== "main"; n = n.parentElement) for (let x = n.nextElementSibling; x; x = x.nextElementSibling) x.classList.add(cls);
+  }
 }
 function route() { const id = location.hash.slice(1); S.tab = TABS.some(t => t[0] === id) ? id : "overview"; render(); }
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
