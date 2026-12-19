@@ -536,6 +536,18 @@ nav.tabs a{background:transparent;border-radius:12px;color:var(--muted);font-wei
 nav.tabs a:hover{color:var(--ink);background:rgba(255,255,255,.35)}
 nav.tabs a[aria-current="page"]{background:linear-gradient(#FFFFFF,#F4F4EE);color:var(--ink);font-weight:900;box-shadow:var(--gloss),var(--lift-sm)}
 nav.tabs a[aria-current="page"] .n{background:var(--accent-soft);color:var(--accent)}
+/* 탭 이동 효과: 흰 알약이 미끄러져 가고, 내용은 옮긴 방향에서 살짝 들어온다 */
+nav.tabs{position:relative}
+nav.tabs a{position:relative;z-index:1;transition:transform .12s ease,color .2s ease}
+nav.tabs a:active{transform:scale(.96)}
+nav.tabs .tab-ind ~ a[aria-current="page"]{background:transparent;box-shadow:none}
+.tab-ind{position:absolute;top:4px;left:0;height:40px;border-radius:12px;background:linear-gradient(#FFFFFF,#F4F4EE);box-shadow:var(--gloss),var(--lift-sm);pointer-events:none;z-index:0}
+.tab-ind.ready{transition:transform .34s cubic-bezier(.22,.9,.24,1),width .34s cubic-bezier(.22,.9,.24,1)}
+@keyframes tabInR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes tabInL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+#main.tab-in-r{animation:tabInR .3s cubic-bezier(.22,.9,.24,1)}
+#main.tab-in-l{animation:tabInL .3s cubic-bezier(.22,.9,.24,1)}
+@media (prefers-reduced-motion:reduce){.tab-ind.ready{transition:none}#main.tab-in-r,#main.tab-in-l{animation:none}nav.tabs a:active{transform:none}}
 nav.tabs .n{background:rgba(255,255,255,.55);color:var(--muted);font-family:var(--font-body);font-weight:700}
 section.panel{background:linear-gradient(#FFFFFF,#FAFAF5);border-radius:var(--r);box-shadow:var(--gloss),var(--lift)}
 .panel-head{background:linear-gradient(#EEF1E1,#E3E7D2);border-bottom:0;padding:14px 18px}
@@ -1862,7 +1874,10 @@ function render() {
   $("#team-name").textContent = o.team || "팀 프로젝트 허브";
   $("#team-sub").textContent = o.project || "";
   const counts = { docs: S.docs.length, wbs: S.sheet ? S.sheet.real.length : S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length, chat: chatUnread() };
-  $("#tabs").replaceChildren(...TABS.map(([id, label]) => h("a", { href: "#" + id, "aria-current": S.tab === id ? "page" : null }, label, counts[id] ? h("span", { class: "n", text: counts[id] }) : null)));
+  const nav = $("#tabs"), ind = S.tabInd || (S.tabInd = h("span", { class: "tab-ind", "aria-hidden": "true" })); // 같은 알약을 계속 써야 움직임이 이어진다
+  nav.replaceChildren(ind, ...TABS.map(([id, label]) => h("a", { href: "#" + id, "aria-current": S.tab === id ? "page" : null }, label, counts[id] ? h("span", { class: "n", text: counts[id] }) : null)));
+  const act = nav.querySelector("[aria-current=page]");
+  if (act) { ind.style.width = act.offsetWidth + "px"; ind.style.transform = "translateX(" + act.offsetLeft + "px)"; if (!ind.classList.contains("ready")) requestAnimationFrame(() => ind.classList.add("ready")); }
   const y = window.scrollY;
   const view = { overview: viewOverview, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings, chat: viewChat }[S.tab]();
   const top = [];
@@ -1871,6 +1886,12 @@ function render() {
   if (S.status === "error") top.push(h("div", { class: "notice", text: "데이터를 읽지 못했습니다. " + (S.errMsg || "") }));
   $("#main").replaceChildren(...top, ...view);
   window.scrollTo(0, y);
+  if (S.lastTab && S.lastTab !== S.tab) { // 탭을 옮겼을 때만 들어오는 효과
+    const m = $("#main"), ix = k => TABS.findIndex(t => t[0] === k);
+    m.classList.remove("tab-in-l", "tab-in-r"); void m.offsetWidth; m.classList.add(ix(S.tab) > ix(S.lastTab) ? "tab-in-r" : "tab-in-l");
+    if (act && (act.offsetLeft < nav.scrollLeft || act.offsetLeft + act.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollTo({ left: act.offsetLeft - 16, behavior: "smooth" });
+  }
+  S.lastTab = S.tab;
   if (S.taskOpen) renderTaskDlg();
   renderBell();
   if (!S.askedMe && editable() && meId && S.profilesLoaded && S.loaded.members && S.members.length && !$("#dlg").open && !S.members.some(p => myNames().includes(p.name))) { S.askedMe = true; askWhoAmI(); }
