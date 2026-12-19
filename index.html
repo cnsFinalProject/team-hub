@@ -636,7 +636,7 @@ function h(tag, attrs, ...kids) {
 }
 
 const TABS = [["overview", "팀 개요"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"], ["chat", "대화"]];
-const DOC_CATS = ["수행계획서", "요구사항 명세서", "기능명세서", "API 명세서", "테이블 명세서", "ERD", "설계 자료", "기타"];
+const DOC_CATS = ["수행계획서", "요구사항 명세서", "기능명세서", "API 명세서", "테이블 명세서", "DB", "설계 자료", "기타"];
 const MEETTYPES = { inst: "강사님", mentor: "멘토링", am: "오전 스크럼", pm: "오후 스크럼", team: "팀 회의" };
 const mtype = mt => (MEETTYPES[mt.type] ? mt.type : "team"); // 종류가 없던 예전 회의록은 팀 회의로 본다
 const mtitle = mt => mt.title || MEETTYPES[mtype(mt)];
@@ -1088,7 +1088,7 @@ function editMember(p) {
 
 function extOf(name) { const m = /\.([a-z0-9]+)$/i.exec(name || ""); return m ? m[1].toLowerCase() : ""; }
 // 폴더 = 문서의 category 값. 기본 폴더에 팀원이 직접 만든 폴더를 더하고 「기타」는 맨 뒤
-const docFolder = d => d.category || "기타";
+const docFolder = d => d.category === "ERD" ? "DB" : d.category || "기타"; // 옛 「ERD」 폴더는 「DB」로 합침
 const docFolders = () => [...new Set([...DOC_CATS.filter(c => c !== "기타"), ...S.docs.map(docFolder).filter(c => !DOC_CATS.includes(c)).sort(), "기타"])];
 function docFind(e) { S.docQ = e.target.value; const p = e.target.selectionStart; render(); const s = $(".dsearch"); if (s) { s.focus(); s.setSelectionRange(p, p); } }
 const DOC_PEEK = 3; // 전체 보기에서 폴더마다 먼저 보이는 수
@@ -1132,7 +1132,7 @@ function docForm(d) { // d가 있으면 수정: 제목·분류·메모를 고치
   if (assets && isFile !== false) fields.push({ name: "file", label: d ? "새 파일로 바꾸기 (선택)" : "파일", type: "file", hint: d ? "고른 파일로 내용이 바뀌고 이전 파일은 지워집니다. 지금 파일: " + (d.fileName || "") : "PDF, 이미지, HTML, 엑셀, 워드, 한글, ERD, Markdown 등 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
   if (isFile !== true) fields.push({ name: "link", label: d ? "링크" : assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: d ? "" : "구글 드라이브, 노션, GitHub 등 외부 문서 주소" });
   fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "폴더", half: true, list: docFolders(), placeholder: "골라도 되고 새 이름을 써도 됩니다", hint: "목록에 없는 이름을 쓰면 새 폴더가 생깁니다." }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
-  openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d } : { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
+  openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d, category: docFolder(d) } : { category: S.docCat !== "전체" ? S.docCat : DOC_CATS[0] },
     onSubmit: async v => {
       const others = S.docs.filter(x => !d || x.id !== d.id);
       const row = { title: v.title, category: v.category.slice(0, 30) || "기타", note: v.note };
@@ -1176,7 +1176,7 @@ function docDetail(d) { // 문서를 누르면 뜨는 창: 열기·수정·삭�
     h("div", { class: "form-foot" },
       editable() && h("span", { class: "left" }, Object.assign(delBtn(async () => {
         await db.doc("docs/" + d.id).delete(); log("문서 삭제: " + (d.title || ""));
-        notifyTo("doc", "🗑️ 문서 삭제 [" + (d.category || "기타") + "] **" + (d.title || "") + "** (" + whoAmI() + ")");
+        notifyTo("doc", "🗑️ 문서 삭제 [" + docFolder(d) + "] **" + (d.title || "") + "** (" + whoAmI() + ")");
         if (d.assetId && assets) { try { await assets.delete(d.assetId); } catch (e) {} }
         dlg.close();
       }, d.title), { className: "btn del" })),
@@ -1528,7 +1528,7 @@ function apiState(a) { return a.be && a.fe && a.test ? ["done", "사용 가능"]
 const apiGroup = a => { const m = String(a.path || "").match(/^\/(admin\/)?(?:api\/)?([^/?{]+)/); return m ? (m[1] ? "admin" : m[2]) : "기타"; }; // 경로 첫 마디로 묶음
 const apiCmp = (a, b) => apiGroup(a).localeCompare(apiGroup(b)) || (a.path || "").localeCompare(b.path || "") || METHODS.indexOf(a.method) - METHODS.indexOf(b.method);
 const apiOptions = () => S.apis.slice().sort(apiCmp).map(a => ({ v: a.id, badge: METHODS.includes(a.method) ? a.method : "", label: a.path || "", sub: a.name, group: apiGroup(a) }));
-const docOptions = () => S.docs.map(d => ({ v: d.id, label: d.title || d.fileName || "제목 없음", group: d.category || "기타" }));
+const docOptions = () => S.docs.map(d => ({ v: d.id, label: d.title || d.fileName || "제목 없음", group: docFolder(d) }));
 const APIST = [["all", "전체"], ["", "구현 전"], ["doing", "연동 가능"], ["hold", "테스트 필요"], ["done", "사용 가능"]];
 function viewApi() {
   const all = S.apis.slice().sort(apiCmp);
