@@ -395,6 +395,7 @@ button.ev{cursor:pointer}
 .api-grp-row b{color:var(--ink);font-size:13px;margin-right:10px}
 .api-table tr:target td{background:var(--accent-soft)}
 .meet-body li{margin-bottom:2px}
+.notice-body{padding:4px 18px 18px}.notice-body .md{margin:0}.notice-body .acts{display:flex;gap:4px;justify-content:flex-end}
 
 /* meetings */
 details.meet{border-top:1px solid var(--line)}
@@ -660,8 +661,9 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 
-const TABS = [["overview", "팀 개요"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"], ["chat", "대화"]];
+const TABS = [["overview", "팀 개요"], ["notices", "공지"], ["docs", "문서"], ["wbs", "WBS"], ["tasks", "업무"], ["api", "API 현황"], ["calendar", "일정"], ["meetings", "회의록"], ["chat", "대화"]];
 const DOC_CATS = ["수행계획서", "요구사항 명세서", "기능명세서", "API 명세서", "테이블 명세서", "DB", "설계 자료", "기타"];
+const NPARTS = { fe: "프론트", be: "백엔드", ai: "AI", infra: "인프라", db: "DB" };
 const MEETTYPES = { inst: "강사님", mentor: "멘토링", am: "오전 스크럼", pm: "오후 스크럼", team: "팀 회의" };
 const mtype = mt => (MEETTYPES[mt.type] ? mt.type : "team"); // 종류가 없던 예전 회의록은 팀 회의로 본다
 const mtitle = mt => mt.title || MEETTYPES[mtype(mt)];
@@ -679,7 +681,7 @@ const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg:
   html: "text/html", htm: "text/html", txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
 
 const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "cal", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
-  docCat: "전체", previewId: null, previewText: {}, openMeet: null };
+  docCat: "전체", previewId: null, previewText: {}, openMeet: null, notices: [], noticePart: "all", openNotice: null, mdHtml: {} };
 let db = null, assets = null, canWrite = true, userApi = null, meId = null;
 
 /* ---------- helpers ---------- */
@@ -1765,6 +1767,48 @@ function editMeeting(mt, date) {
     } });
 }
 
+/* ---------- 공지: 한 공지를 여러 파트에 걸 수 있다. 내용은 Markdown ---------- */
+const nparts = n => Object.keys(NPARTS).filter(k => (n.parts || []).includes(k));
+function noticeBody(text) {
+  const box = h("article", { class: "md" }), done = S.mdHtml[text];
+  if (done) { box.innerHTML = done; return box; }
+  box.style.whiteSpace = "pre-wrap"; box.textContent = text;
+  mdToHtml(text).then(x => { S.mdHtml[text] = x; box.style.whiteSpace = ""; box.innerHTML = x; }).catch(() => {}); // 변환기를 못 받으면 쓴 글 그대로 보인다
+  return box;
+}
+function viewNotices() {
+  const all = S.notices.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const list = all.filter(n => S.noticePart === "all" || nparts(n).includes(S.noticePart));
+  if (S.openNotice === null && all[0]) S.openNotice = new Set([all[0].id]);
+  const open = S.openNotice || new Set();
+  const items = list.map(n => {
+    const det = h("details", { class: "meet", open: open.has(n.id) },
+      h("summary", null, h("span", { class: "date", text: fmtDate(iso(new Date(n.createdAt || 0)), true) }), nparts(n).map(k => h("span", { class: "tag", text: NPARTS[k] })), h("span", { class: "title", text: n.title }), h("span", { class: "who", text: S.names[n.by] || "" })),
+      h("div", { class: "notice-body" }, noticeBody(n.body || ""),
+        editable() && h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", text: "수정", onclick: () => editNotice(n) }), delBtn(async () => { await db.doc("notices/" + n.id).delete(); log("공지 삭제: " + n.title); }))));
+    det.addEventListener("toggle", () => { det.open ? open.add(n.id) : open.delete(n.id); });
+    return det;
+  });
+  return [panel("공지", editable() && h("button", { class: "btn primary", type: "button", text: "공지 작성", onclick: () => editNotice() }),
+    h("div", { class: "toolbar" }, h("div", { class: "filters", role: "group", "aria-label": "공지 파트" }, [["all", "전체"], ...Object.entries(NPARTS)].map(([k, label]) => {
+      const c = k === "all" ? all.length : all.filter(n => nparts(n).includes(k)).length;
+      return h("button", { class: "fchip", type: "button", "aria-pressed": String(S.noticePart === k), onclick: () => { S.noticePart = k; render(); } }, label, c ? h("small", { text: c }) : null);
+    }))),
+    items.length ? h("div", null, items) : h("div", { class: "empty", text: loadingOr("notices", "이 파트에 올라온 공지가 없습니다.") }))];
+}
+function editNotice(n) {
+  openForm({ title: n ? "공지 수정" : "공지 작성", values: n || { parts: S.noticePart !== "all" ? [S.noticePart] : [] }, fields: [
+    { name: "parts", label: "파트 (여러 개 고를 수 있음)", type: "multi", options: Object.entries(NPARTS).map(([v, label]) => ({ v, label })) },
+    { name: "title", label: "제목", required: true },
+    { name: "body", label: "내용", type: "textarea", rows: 14, required: true, hint: "Markdown으로 쓸 수 있습니다. ## 제목, - 목록, | 표 |" }],
+    onSubmit: async v => {
+      if (!v.parts.length) return "파트를 하나 이상 골라 주세요.";
+      if (n) await db.doc("notices/" + n.id).set(v, { merge: true });
+      else { const ref = await db.collection("notices").add({ ...v, createdAt: Date.now(), by: meId || null }); (S.openNotice = S.openNotice || new Set()).add(ref.id); }
+      log((n ? "공지 수정: " : "공지 작성: ") + v.title);
+    } });
+}
+
 /* ---------- 팀 대화: 전체 방 하나, 최근 100개만 실시간으로 받는다 ---------- */
 const CHAT_MAX = 2000;
 const chatSeen = () => { try { return +localStorage.getItem("hub-chat-seen") || 0; } catch (e) { return 0; } };
@@ -1885,13 +1929,13 @@ function render() {
   const o = S.ov || {};
   $("#team-name").textContent = o.team || "팀 프로젝트 허브";
   $("#team-sub").textContent = o.project || "";
-  const counts = { docs: S.docs.length, wbs: S.sheet ? S.sheet.real.length : S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length, chat: chatUnread() };
+  const counts = { notices: S.notices.length, docs: S.docs.length, wbs: S.sheet ? S.sheet.real.length : S.wbs.length, tasks: S.tasks.filter(t => t.status !== "done").length, api: S.apis.length, meetings: S.meetings.length, chat: chatUnread() };
   const nav = $("#tabs"), ind = S.tabInd || (S.tabInd = h("span", { class: "tab-ind", "aria-hidden": "true" })); // 같은 알약을 계속 써야 움직임이 이어진다
   nav.replaceChildren(ind, ...TABS.map(([id, label]) => h("a", { href: "#" + id, "aria-current": S.tab === id ? "page" : null }, label, counts[id] ? h("span", { class: "n", text: counts[id] }) : null)));
   const act = nav.querySelector("[aria-current=page]");
   if (act) { ind.style.width = act.offsetWidth + "px"; ind.style.transform = "translateX(" + act.offsetLeft + "px)"; if (!ind.classList.contains("ready")) requestAnimationFrame(() => ind.classList.add("ready")); }
   const y = window.scrollY;
-  const view = { overview: viewOverview, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings, chat: viewChat }[S.tab]();
+  const view = { overview: viewOverview, notices: viewNotices, docs: viewDocs, wbs: viewWbs, tasks: viewTasks, api: viewApi, calendar: viewCalendar, meetings: viewMeetings, chat: viewChat }[S.tab]();
   const top = [];
   if (S.status === "nodb") top.push(h("div", { class: "notice", text: "오른쪽 위 「Google로 로그인」을 누르면 팀이 올린 내용이 보입니다. 허용된 팀원 계정만 볼 수 있습니다." }));
   if (S.status === "nocfg") top.push(h("div", { class: "notice", text: "Firebase 설정이 비어 있거나 SDK를 불러오지 못했습니다. index.html의 FIREBASE_CONFIG를 확인하세요." }));
@@ -1951,13 +1995,13 @@ async function init() {
   db.doc("config/roles").onSnapshot(s => { S.leaders = (s.data() || {}).leaders || []; render(); }, () => {});
   db.doc("config/discord").onSnapshot(s => { S.discord = s.data() || {}; render(); }, () => {});
   db.collection("profiles").onSnapshot(s => { S.memberOf = S.memberOf || {}; s.docs.forEach(d => { S.names[d.id] = d.data().name; if (d.data().member) S.memberOf[d.id] = d.data().member; }); S.profilesLoaded = true; render(); }, () => {});
-  const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events"];
+  const keys = ["ov", "members", "docs", "wbs", "meetings", "tasks", "comments", "apis", "activity", "events", "notices"];
   const timer = setTimeout(() => { if (S.status === "loading") { S.status = "slow"; render(); } }, 10000);
   const got = k => { S.loaded[k] = true; if (keys.every(x => S.loaded[x])) { clearTimeout(timer); S.status = "ready"; } render(); };
   const fail = e => { clearTimeout(timer); S.status = "error"; S.errMsg = e && e.code === "permission-denied" ? u.email + " 계정은 허용 목록에 없습니다. 팀장에게 이메일 추가를 요청하세요." : (e && e.message) || ""; keys.forEach(k => (S.loaded[k] = true)); render(); };
   db.collection("chat").orderBy("at", "desc").limit(100).onSnapshot(s => { S.chat = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse(); S.loaded.chat = true; render(); }, () => { S.loaded.chat = true; render(); });
   db.doc("hub/overview").onSnapshot(s => { S.ov = s.exists ? s.data() : {}; got("ov"); }, fail);
-  for (const [col, key] of [["members", "members"], ["docs", "docs"], ["wbs", "wbs"], ["meetings", "meetings"], ["tasks", "tasks"], ["taskComments", "comments"], ["apis", "apis"], ["activity", "activity"], ["events", "events"]])
+  for (const [col, key] of [["members", "members"], ["docs", "docs"], ["wbs", "wbs"], ["meetings", "meetings"], ["tasks", "tasks"], ["taskComments", "comments"], ["apis", "apis"], ["activity", "activity"], ["events", "events"], ["notices", "notices"]])
     db.collection(col).onSnapshot(s => {
       const v = s.docs.map(d => ({ id: d.id, ...d.data() }));
       if (key === "wbs") { S.wbsFs = v; S.loaded.wbs = true; syncWbs(); got(key); return; }
