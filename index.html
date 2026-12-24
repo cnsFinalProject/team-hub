@@ -967,11 +967,11 @@ function sheetWbs(rows) { // 열 위치로 읽는다(머리글은 gviz가 비울
     if (c[1]) top = c[1];
     const st = WST[c[9]] || "todo";
     real.push(byCode[code] = { id: "c:" + code, code, name: c[4] || c[3] || code, group: c[3], phaseName: top, detail: c[5], owner: c[6], start: c[7], end: c[8],
-      status: st, pre: c[10], firstEnd: c[11] || c[8], note: c[12], progress: st === "done" ? 100 : 0, sheet: true });
+      status: st, pre: c[10], note: c[12], progress: st === "done" ? 100 : 0, sheet: true });
   }
   // 시트에는 MM-DD만 보여서 1월 날짜가 지난해로 들어간 칸이 있다(12-18 2.4.1.2). 첫 줄 시작일보다 이르면 다음 해로 읽는다
   const base = (real[0] || {}).start, fix = d => base && d && d < base ? (+d.slice(0, 4) + 1) + d.slice(4) : d;
-  for (const r of real) { r.start = fix(r.start); r.end = fix(r.end); r.firstEnd = fix(r.firstEnd); }
+  for (const r of real) { r.start = fix(r.start); r.end = fix(r.end); }
   const extra = []; // 시트에 없는 묶음 줄(1, 3.6 등)은 만들어 넣는다. 3.6.1.1처럼 깊은 줄은 3.6 아래에 바로 붙인다
   for (const r of real) {
     const seg = r.code.split(".");
@@ -984,13 +984,13 @@ function sheetWbs(rows) { // 열 위치로 읽는다(머리글은 gviz가 비울
   }
   return { real, all: real.concat(extra) };
 }
-function wbsStats(real, t) { // 시트 「요약」 탭과 같은 규칙: 보류는 빼고 센다, 목표 = 최초 종료일이 오늘까지인 줄, 여러 명이 맡은 줄은 각자에게 센다
+function wbsStats(real, t) { // 시트 「요약」 탭과 같은 규칙: 보류는 빼고 센다, 목표 = 종료가 오늘까지인 줄, 여러 명이 맡은 줄은 각자에게 센다
   const live = real.filter(r => r.status !== "hold"), n = live.length, cnt = st => real.filter(r => r.status === st).length;
-  const done = cnt("done"), planned = live.filter(r => r.firstEnd && r.firstEnd <= t), people = {}, phases = {};
+  const done = cnt("done"), planned = live.filter(r => r.end && r.end <= t), people = {}, phases = {};
   for (const r of real) for (const p of ownersOf(r.owner)) if (p !== "전원") (people[p] = people[p] || []).push(r);
   for (const r of real) { const k = r.code.split(".")[0], ph = phases[k] = phases[k] || { code: k, name: phaseLabel(r.phaseName), n: 0, done: 0 }; ph.n++; if (r.status === "done") ph.done++; }
   const person = Object.entries(people).map(([name, rs]) => {
-    const lv = rs.filter(r => r.status !== "hold"), goal = lv.filter(r => r.firstEnd && r.firstEnd <= t);
+    const lv = rs.filter(r => r.status !== "hold"), goal = lv.filter(r => r.end && r.end <= t);
     return { name, total: lv.length, done: lv.filter(r => r.status === "done").length, goal: goal.length, hit: goal.filter(r => r.status === "done").length, miss: goal.filter(r => r.status !== "done") };
   });
   return { done, doing: cnt("doing"), hold: cnt("hold"), n, actual: n ? done / n : 0, plan: n ? planned.length / n : 0,
@@ -1268,7 +1268,7 @@ function wbsDash() {
       h("button", { class: "nm", type: "button", text: p.name, onclick: () => { S.wbsWho = p.name; render(); window.scrollTo(0, 0); } }),
       h("div", { class: "prog" }, h("div", { class: "bar" }, h("i", { style: "width:" + (p.goal ? p.hit / p.goal * 100 : 100) + "%" })), h("span", { style: "width:auto", text: p.hit + "/" + p.goal })),
       h("span", { class: "num", text: (p.total ? Math.round(p.done / p.total * 100) : 0) + "%" }),
-      h("div", { class: "miss" }, p.miss.length ? p.miss.map(r => h("span", { class: "tag", title: r.name + " (최초 종료 " + shortDate(r.firstEnd) + ")", text: r.code + " " + r.name })) : h("span", { class: "ok", text: "모두 달성" }))))));
+      h("div", { class: "miss" }, p.miss.length ? p.miss.map(r => h("span", { class: "tag", title: r.name + " (종료 " + shortDate(r.end) + ")", text: r.code + " " + r.name })) : h("span", { class: "ok", text: "모두 달성" }))))));
   const phases = [h("h2", { class: "sec-title", text: "큰 작업별 진척" }), h("div", { class: "phase-grid" }, s.phases.map(p => h("button", { class: "phase-card", type: "button", title: "아래 표에서 펼쳐 보기",
     onclick: () => { (S.wbsFold || (S.wbsFold = {}))[p.code] = true; S.wbsView = "all"; S.wbsQ = ""; render(); const el = $("#wbs-r-" + p.code.replace(/\./g, "-")) || $("#wbs-table"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); } } },
     h("span", { class: "k", text: p.code + ". " + p.name }), h("span", { class: "v", text: (p.n ? Math.round(p.done / p.n * 100) : 0) + "%" }),
