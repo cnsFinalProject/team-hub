@@ -516,7 +516,8 @@ header.top .wrap{position:relative}
 .ws-link{all:unset;cursor:pointer;margin-top:16px;font-size:15px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
 .ws-goal{font-size:17px;font-weight:700;line-height:1.5;white-space:pre-line;padding-top:8px}
 .ws-lines{list-style:none;margin:10px 0;padding:0}.ws-lines li{font-size:15px;line-height:1.55;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.ws-lines li.me{font-weight:700;color:var(--accent)}
-.ws-phase{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;width:100%;padding:11px 0;font-size:15.5px}.ws-phase .bar{grid-column:1/-1}.ws-phase .pc{font-weight:700;font-variant-numeric:tabular-nums}.ws-phase:hover .nm{text-decoration:underline}
+.ws-phase{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;width:100%;padding:11px 0;font-size:15.5px}.ws-phase .ws-bar,.ws-phase .sub{grid-column:1/-1}.ws-phase+.ws-phase{border-top:1px solid var(--line)}.ws-phase .nm{font-weight:700}.ws-phase .crit{color:var(--crit)}.ws-team{font-size:16px;font-weight:700;color:var(--accent)}
+.ws-pct{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-size:16px;margin-bottom:6px}.ws-pct b{font-family:var(--font-display);font-weight:400;font-size:44px;line-height:1.1;color:var(--accent)}.ws-phase .pc{font-weight:700;font-variant-numeric:tabular-nums}.ws-phase:hover .nm{text-decoration:underline}
 .ws-person{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}.ws-person:first-child{border-top:0}
 .ws-person .nm{all:unset;cursor:pointer;font-size:17px;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--faint)}.ws-person .ws-bar{margin:4px 0 8px}.ws-person .miss b{font-size:15px;color:var(--crit)}
 .ws-link:focus-visible,.ws-phase:focus-visible,.ws-person .nm:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
@@ -1001,7 +1002,7 @@ function wbsStats(real, t) { // 시트 「요약」 탭과 같은 규칙: 보류
   const live = real.filter(r => r.status !== "hold"), n = live.length, cnt = st => real.filter(r => r.status === st).length;
   const done = cnt("done"), planned = live.filter(r => r.end && r.end <= t), people = {}, phases = {};
   for (const r of real) for (const p of ownersOf(r.owner)) if (p !== "전원") (people[p] = people[p] || []).push(r);
-  for (const r of real) { const k = r.code.split(".")[0], ph = phases[k] = phases[k] || { code: k, name: phaseLabel(r.phaseName), n: 0, done: 0 }; ph.n++; if (r.status === "done") ph.done++; }
+  for (const r of real) { const k = r.code.split(".")[0], ph = phases[k] = phases[k] || { code: k, name: phaseLabel(r.phaseName), n: 0, done: 0, goal: 0, late: 0 }; ph.n++; if (r.status === "done") ph.done++; if (r.status !== "hold" && r.end && r.end <= t) ph.goal++; if (wbsRest(r) && r.end && r.end < t) ph.late++; }
   const person = Object.entries(people).map(([name, rs]) => {
     const lv = rs.filter(r => r.status !== "hold"), goal = lv.filter(r => r.end && r.end <= t);
     return { name, total: lv.length, done: lv.filter(r => r.status === "done").length, goal: goal.length, hit: goal.filter(r => r.status === "done").length, miss: goal.filter(r => r.status !== "done") };
@@ -1305,7 +1306,7 @@ function wbsNow(who, t) { // 「지금」: 계획과 비교한 한 줄, 급한 �
   const late = left.filter(r => r.end && r.end < t), now = left.filter(r => r.end === t), week = left.filter(r => r.end > t && r.end <= wkEnd), next = left.filter(r => !r.end || r.end > wkEnd);
   const group = (title, rs, cls) => rs.length ? h("section", { class: "ws-group" }, h("h3", { class: cls || null }, title, h("span", { text: rs.length + "개" })), rs.map(r => wbsTask(r, t))) : null;
   const pc = x => clamp(x * 100, 0, 100).toFixed(1) + "%";
-  const sum = h("section", { class: "panel ws-sum" }, h("h2", null, (who ? who + " 님은 " : "우리 팀은 ") + "계획", gap === 0 ? "대로 가고 있어요" : ["보다 ", h("b", { class: gap < 0 ? "crit" : null, text: Math.abs(gap) + "개 " + (gap > 0 ? "앞서" : "늦어") }), gap > 0 ? " 있어요" : "지고 있어요"]),
+  const sum = h("section", { class: "panel ws-sum" }, h("div", { class: "ws-pct" }, h("span", { text: (who ? who + " 님" : "팀 전체") + " 진행률" }), h("b", { text: Math.round(s.actual * 100) + "%" }), h("span", { text: "오늘까지 계획 " + Math.round(s.plan * 100) + "%" })), h("h2", null, (who ? who + " 님은 " : "우리 팀은 ") + "계획", gap === 0 ? "대로 가고 있어요" : ["보다 ", h("b", { class: gap < 0 ? "crit" : null, text: Math.abs(gap) + "개 " + (gap > 0 ? "앞서" : "늦어") }), gap > 0 ? " 있어요" : "지고 있어요"]),
     h("div", { class: "ws-bar", role: "img", "aria-label": "완료 " + pc(s.actual) + ", 오늘까지 계획 " + pc(s.plan) }, h("i", { style: "width:" + pc(s.actual) }), h("em", { style: "left:" + pc(s.plan) })),
     h("p", null, h("span", { class: "k done", text: "완료 " + s.done + "개" }), h("span", { class: "k plan", text: "오늘까지 계획 " + s.goal + "개" }), h("span", { text: "전체 " + s.n + "개" + (s.hold ? " (보류 " + s.hold + "개 빼고)" : "") }), late.length > 0 && h("b", { class: "crit", text: "기한 지난 일 " + late.length + "개" })));
   const todo = panel(who ? who + " 님 할 일" : "팀 할 일", h("span", { class: "sheet-note", text: fmtDate(t, true) }), h("div", { class: "ws-body" },
@@ -1316,17 +1317,20 @@ function wbsNow(who, t) { // 「지금」: 계획과 비교한 한 줄, 급한 �
   const goal = wk && panel("이번 주 목표", h("span", { class: "sheet-note", text: shortDate(wk.start) + " ~ " + shortDate(wk.end) }), h("div", { class: "ws-body" }, h("p", { class: "ws-goal", text: wk.goal }),
     h("ul", { class: "ws-lines" }, String(wk.todo || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => h("li", { class: who && x.includes(who) ? "me" : null, text: x }))),
     wk.off && h("p", { class: "sub", text: wk.off.split("\n").map(x => x.trim()).filter(Boolean).join(", ") })));
-  const phases = panel("큰 작업", null, h("div", { class: "ws-body" }, s.phases.map(p => h("button", { class: "ws-phase", type: "button", title: "일정표에서 보기",
+  const team = who ? wbsStats(sh.real, t) : s; // 한 사람을 골라도 큰 작업은 늘 팀 전체로 보인다
+  const phases = panel("큰 작업별 진척", h("span", { class: "ws-team", text: "팀 전체 " + Math.round(team.actual * 100) + "%" }), h("div", { class: "ws-body" }, team.phases.map(p => h("button", { class: "ws-phase", type: "button", title: "일정표에서 보기",
     onclick: () => { (S.wbsFold || (S.wbsFold = {}))[p.code] = true; S.wbsTab = "plan"; S.wbsView = "all"; S.wbsQ = ""; S.wbsWho = ""; render(); const el = $("#wbs-r-" + p.code); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); } } },
-    h("span", { class: "nm", text: p.name }), h("span", { class: "pc", text: Math.round(p.done / p.n * 100) + "%" }), h("div", { class: "bar" }, h("i", { style: "width:" + p.done / p.n * 100 + "%" }))))));
-  return [sum, h("div", { class: "ws-cols" }, todo, h("div", { class: "ws-side" }, goal, phases))];
+    h("span", { class: "nm", text: p.name }), h("span", { class: "pc", text: Math.round(p.done / p.n * 100) + "%" }),
+    h("div", { class: "ws-bar" }, h("i", { style: "width:" + p.done / p.n * 100 + "%" }), h("em", { style: "left:" + p.goal / p.n * 100 + "%" })),
+    h("span", { class: "sub" }, p.n + "개 중 " + p.done + "개 완료", p.late > 0 && h("b", { class: "crit", text: " · 기한 지난 일 " + p.late + "개" }))))));
+  return [sum, phases, h("div", { class: "ws-cols" }, todo, h("div", { class: "ws-side" }, goal))];
 }
 function wbsPeople(t) {
   const ps = wbsStats(S.sheet.real, t).person.sort((a, b) => b.miss.length - a.miss.length || a.name.localeCompare(b.name, "ko"));
   return panel("사람별 진척", h("span", { class: "sheet-note", text: "이름을 누르면 그 사람의 할 일을 봅니다" }), h("div", { class: "ws-body" }, ps.map(p => h("div", { class: "ws-person" },
     h("button", { class: "nm", type: "button", text: p.name, onclick: () => { S.wbsWho = p.name; S.wbsTab = "now"; render(); scrollTo(0, 0); } }),
     h("div", null, h("div", { class: "ws-bar", role: "img", "aria-label": "완료 " + p.done + "개, 오늘까지 계획 " + p.goal + "개, 전체 " + p.total + "개" }, h("i", { style: "width:" + (p.total ? p.done / p.total * 100 : 0) + "%" }), h("em", { style: "left:" + (p.total ? p.goal / p.total * 100 : 0) + "%" })),
-      h("div", { class: "sub", text: "전체 " + p.total + "개 중 " + p.done + "개 완료" })),
+      h("div", { class: "sub", text: "진행률 " + (p.total ? Math.round(p.done / p.total * 100) : 0) + "% · 전체 " + p.total + "개 중 " + p.done + "개 완료" })),
     h("div", { class: "miss" }, p.miss.length ? [h("b", { text: "오늘까지 할 일 중 " + p.miss.length + "개 남음" }), h("div", { class: "sub", text: p.miss.slice(0, 3).map(r => r.name).join(", ") + (p.miss.length > 3 ? " 외 " + (p.miss.length - 3) + "개" : "") })] : h("span", { class: "sub", text: "오늘까지 계획을 모두 끝냈어요" }))))));
 }
 function viewWbs() {
