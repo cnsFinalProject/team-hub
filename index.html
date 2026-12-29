@@ -202,12 +202,26 @@ tr.phase .gantt .track{background:var(--line)}
 .dfold+.dfold{margin-top:36px}
 .dsec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 8px}
 .dsec h3{font-family:var(--font-display);font-weight:400;font-size:22px}
-.dmore{all:unset;cursor:pointer;padding:6px 0;font-size:15px;font-weight:700;color:var(--accent-deep);white-space:nowrap;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--faint)}.dmore:hover{text-decoration-color:currentColor}.dmore:focus-visible{outline:2px solid var(--accent);border-radius:6px}
-.finals{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.finals li{display:grid;grid-template-columns:36px 250px minmax(0,1fr);gap:12px;align-items:center;min-height:58px;padding:8px 0;border-bottom:1px solid var(--line)}
-.finals .no{font-family:var(--font-display);font-size:18px;color:var(--accent)}
-.finals .nm{font-size:17px;font-weight:700;overflow-wrap:anywhere}
-.finals .fmts{display:flex;flex-wrap:wrap;gap:8px}
+
+.dlv-head h3{font-family:var(--font-display);font-weight:400;font-size:24px;margin-bottom:6px}
+.dlv-head p{font-size:16px}.dlv-head p b{margin-left:10px;color:var(--crit)}.dlv-head p.muted{font-size:15px;margin-top:2px}
+.dlv{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.dlv li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+.dlv .no{font-family:var(--font-display);font-size:18px;line-height:1.5;color:var(--accent)}
+.dlv .nm{font-size:17.5px;font-weight:700;line-height:1.5;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dlv .st{font-size:13.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--crit-soft);color:var(--crit)}
+.dlv .is-ok .st{background:var(--good-soft);color:var(--good)}.dlv .is-part .st{background:var(--warn-soft);color:#7A4A0A}
+.dlv .why{font-size:15px;color:var(--muted)}
+.dlv .file{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}
+.dlv .fn{font-size:15.5px;overflow-wrap:anywhere}
+.fmts{display:flex;flex-wrap:wrap;gap:8px}
+.dlv .add{height:38px;font-size:14.5px}
+.dlv{border-top:0;display:flex;flex-direction:column;gap:12px}
+.dlv li{border:1.5px solid #C5CAAE;border-radius:14px;padding:14px 16px;background:#fff}
+.dlv .file{border-top:1px solid #DDE0CF;margin-top:10px;padding-top:10px}
+.dbody .drow{border:1.5px solid #C5CAAE;border-radius:14px;padding:14px 16px;margin-top:10px;background:#fff}
+.dnav .lb{font-size:14px;font-weight:700;color:var(--muted);padding:18px 14px 4px}
+.dnav .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--crit);margin-left:7px;vertical-align:top}
 .fmt{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:11px;font-size:15px;font-weight:700;text-decoration:none;background:var(--accent-soft);color:var(--accent)}
 .fmt:hover{text-decoration:underline}
 .drow{display:grid;grid-template-columns:52px minmax(0,1fr) 40px;gap:14px;align-items:center;min-height:70px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -222,7 +236,7 @@ tr.phase .gantt .track{background:var(--line)}
 .ftype.sm{width:52px;height:30px;padding:0;place-items:center;font:700 13px/1 var(--font-body);border-radius:7px}
 :is(.ftype,.fmt).t-pdf{background:#F8E1DD;color:#A33A2B}:is(.ftype,.fmt).t-link{background:#DDE8F5;color:#2C5C8F}:is(.ftype,.fmt).t-html,:is(.ftype,.fmt).t-htm{background:#F5EBD8;color:#8A5A12}
 :is(.ftype,.fmt).t-xlsx,:is(.ftype,.fmt).t-csv{background:#DDF0E2;color:#24704A}:is(.ftype,.fmt).t-md,:is(.ftype,.fmt).t-txt{background:#ECE6F5;color:#5B3F8C}
-@media (max-width:760px){.docs-main{padding:14px}.dcols{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:12px}.dnav{position:static;flex-direction:row;overflow-x:auto;margin:0 -14px;padding:2px 14px}.dnav button{flex:none}.finals li{grid-template-columns:28px minmax(0,1fr) auto;gap:10px}.fmt{padding:0 12px}.drow{gap:10px}}
+@media (max-width:760px){.docs-main{padding:14px}.dcols{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:12px}.dnav{position:static;flex-direction:row;overflow-x:auto;margin:0 -14px;padding:2px 14px}.dnav button{flex:none}.dnav .lb{display:none}.dlv li{grid-template-columns:26px minmax(0,1fr) auto;gap:8px}.dlv .file{grid-template-columns:minmax(0,1fr);gap:6px}.fmt{padding:0 12px}.drow{gap:10px}}
 .doc-detail dt{color:var(--muted);font-weight:700}.doc-detail dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .confirm{width:min(360px,92vw);padding:28px 24px 20px;text-align:center}
 .confirm-msg{font-size:17px;line-height:1.5;margin:0;font-weight:700;overflow-wrap:anywhere}
@@ -482,49 +496,38 @@ header.top .wrap{position:relative}
   .wrap{padding:0 16px}
 }
 /* WBS 대시보드 (구글 시트 원본) */
-.wdash{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
-.wdash>.col{display:flex;flex-direction:column;gap:16px;min-width:0}
-@media (max-width:900px){.wdash{grid-template-columns:1fr}}
 .glance .v.good{color:var(--good)}.glance .v.crit{color:var(--crit)}
-.wk-goal{font-family:var(--font-display);font-size:22px;line-height:1.35;margin-bottom:12px;white-space:pre-line}
-.wk-list{margin:0 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
-.wk-list li{background:var(--sunken);border-radius:12px;padding:8px 12px;font-size:14px;overflow-wrap:anywhere}
-.wk-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.wk-prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:14px}.wk-prog .bar{flex:1}
-.wrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
-.wrow:first-child{border-top:0}
-.wrow .c,.wrow .e{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
-.wrow .e.late{color:var(--crit);font-weight:700}
-.wrow .o{font-size:12px;color:var(--muted)}
-.who{border-top:1px solid var(--line);padding:4px 0}.who:first-child{border-top:0}
-.who summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 0;font-weight:600;list-style:none}
-.who summary::-webkit-details-marker{display:none}
-.who summary::before{content:"▸";color:var(--muted);font-size:12px}.who[open] summary::before{content:"▾"}
-.who summary .n{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
-.who .wrow{padding-left:18px}
-.prow{display:grid;grid-template-columns:72px minmax(140px,220px) 64px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.prow:first-child{border-top:0}
-.prow.head{font-size:12px;color:var(--muted);padding-top:0}
-.prow .nm{font-weight:700}
-.prow .num{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
-.prow .miss{display:flex;gap:6px;flex-wrap:wrap}
-.prow .miss .tag{background:var(--crit-soft);color:var(--crit)}
-.prow .miss .ok{color:var(--good);font-weight:600;font-size:13px}
-@media (max-width:640px){.prow{grid-template-columns:64px 1fr 56px}.prow .miss{grid-column:1/-1}.prow.head .miss{display:none}}
-.wbs-who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.wbs-who .k{font-size:13px;font-weight:650;color:var(--muted)}
 .chip .late-n{color:var(--crit);font-weight:700}
-.wk-list li.me{background:var(--accent-soft);color:var(--accent-deep);font-weight:600}
-.sec-h{font-size:12px;font-weight:700;color:var(--muted);margin:4px 0 2px}.sec-h.crit{color:var(--crit)}
-.sec-h+.wrow{border-top:0}
-.prow button.nm{all:unset;cursor:pointer;font-weight:700;border-radius:6px}.prow button.nm:hover{color:var(--accent);text-decoration:underline}
-.prow button.nm:focus-visible,.phase-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.phase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.phase-card{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--lift-sm)}
-.phase-card:hover{box-shadow:0 0 0 2px var(--accent-soft),var(--lift-sm)}
-.phase-card .k{font-size:13px;font-weight:600;color:var(--muted);min-height:2.6em}
-.phase-card .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.phase-card .d{font-size:12px;color:var(--muted);font-family:var(--font-mono)}
+.ws-head{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.ws-head .seg button{height:40px;padding:0 20px;font-size:16px}.ws-head .chip{height:38px;padding:0 14px;font-size:15.5px}
+.ws-sum{padding:22px 24px}.ws-sum h2{font-family:var(--font-display);font-weight:400;font-size:25px}.ws-sum h2 b{font-weight:400;color:var(--accent)}.ws-sum h2 b.crit{color:var(--crit)}
+.ws-sum p{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:15.5px;color:var(--muted)}
+.ws-sum p .crit{color:var(--crit)}.ws-sum .k::before{content:"";display:inline-block;margin-right:7px;vertical-align:-1px;width:14px;height:14px;border-radius:4px;background:var(--accent)}.ws-sum .k.plan::before{width:3px;border-radius:2px;background:var(--crit)}
+.ws-bar{position:relative;height:14px;border-radius:99px;background:#E4E6D8}.ws-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.ws-bar em{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--crit)}.ws-sum .ws-bar{height:18px;margin:18px 0 16px}
+.ws-cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}.ws-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ws-body{padding:8px 22px 18px}.ws-body .sub,.ws-task .sub{font-size:14.5px;color:var(--muted)}
+.ws-group h3{display:flex;gap:8px;align-items:baseline;font-size:16px;margin:18px 0 4px;color:var(--accent)}.ws-group h3.crit{color:var(--crit)}.ws-group h3 span{font-size:14.5px;font-weight:500}
+.ws-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.ws-task .nm{font-size:16.5px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.ws-task .due{font-size:15px;color:var(--muted);white-space:nowrap}.ws-task .due.now{color:var(--accent);font-weight:700}.ws-task .due.late{color:var(--crit);font-weight:700}
+.ws-none{font-size:16px;padding:14px 0 4px}
+.ws-link{all:unset;cursor:pointer;margin-top:16px;font-size:15px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.ws-goal{font-size:17px;font-weight:700;line-height:1.5;white-space:pre-line;padding-top:8px}
+.ws-lines{list-style:none;margin:10px 0;padding:0}.ws-lines li{font-size:15px;line-height:1.55;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.ws-lines li.me{font-weight:700;color:var(--accent)}
+.ws-phase{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;width:100%;padding:11px 0;font-size:15.5px}.ws-phase .bar{grid-column:1/-1}.ws-phase .pc{font-weight:700;font-variant-numeric:tabular-nums}.ws-phase:hover .nm{text-decoration:underline}
+.ws-person{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}.ws-person:first-child{border-top:0}
+.ws-person .nm{all:unset;cursor:pointer;font-size:17px;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--faint)}.ws-person .ws-bar{margin:4px 0 8px}.ws-person .miss b{font-size:15px;color:var(--crit)}
+.ws-link:focus-visible,.ws-phase:focus-visible,.ws-person .nm:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+#wbs-table table.wbs{min-width:0;font-size:15.5px;table-layout:fixed}
+#wbs-table th{font-size:14px;padding:12px 10px}#wbs-table th:nth-child(2){width:120px}#wbs-table th:nth-child(3){width:130px}#wbs-table th:nth-child(4){width:92px}#wbs-table th:nth-child(5){width:290px}
+#wbs-table td{padding:10px}#wbs-table td.dates{font-family:inherit;font-size:14.5px}#wbs-table td:nth-child(3){white-space:nowrap}#wbs-table td.ow{white-space:normal}
+#wbs-table .cd{flex:none;font-size:14px;color:var(--muted);font-weight:500;min-width:34px;margin-right:6px}#wbs-table .pill{font-size:13.5px}#wbs-table .pct{font-weight:700}#wbs-table .pct.late{color:var(--crit)}
+#wbs-table .fold{width:28px;height:28px;font-size:15px}#wbs-table .gantt,#wbs-table .gantt-head{min-width:0}#wbs-table .gantt-head span{font-family:inherit;font-size:13px}
+#wbs-table tr.sub-ph td{background:none;font-weight:600}
+#wbs-table .task-q{height:40px;font-size:15px;flex:1 1 240px}
+@media (max-width:980px){.ws-cols{grid-template-columns:minmax(0,1fr)}#wbs-table th:nth-child(5),#wbs-table td:nth-child(5){display:none}}
+@media (max-width:640px){.ws-body{padding:6px 16px 16px}.ws-sum{padding:18px 16px}.ws-sum h2{font-size:21px}.ws-head .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.ws-head .chip{flex:none}.ws-person{grid-template-columns:minmax(0,1fr);gap:8px}#wbs-table th:nth-child(2),#wbs-table td:nth-child(2){display:none}#wbs-table th:nth-child(3){width:78px}#wbs-table th:nth-child(4){width:78px}#wbs-table td:nth-child(3){white-space:normal}#wbs-table td{padding:10px 6px}#wbs-table .cd{display:none}#wbs-table td.name{min-width:0;padding-left:4px!important}#wbs-table tr.sub-ph td.name{padding-left:14px!important}#wbs-table tr:not(.phase) td.name{padding-left:24px!important}}
 .sec-title{font-family:var(--font-display);font-size:19px;margin:6px 2px -4px}
 .wbs-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .wbs-tools .task-q{flex:0 1 220px;min-width:150px}
@@ -628,6 +631,7 @@ dialog h3,.tdlg-head h3{font-family:var(--font-display);font-weight:400;font-siz
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 :focus-visible{outline-color:var(--accent)}
 #toast{background:var(--accent-deep);border-radius:14px}
+.dfold+.dfold{margin-top:28px}
 </style>
 </head>
 <body>
@@ -689,7 +693,7 @@ const EXT = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg:
   html: "text/html", htm: "text/html", txt: "text/plain", yaml: "text/plain", yml: "text/plain", sql: "text/plain", http: "text/plain", log: "text/plain" };
 
 const S = { tab: "overview", status: "loading", loaded: {}, ov: {}, members: [], docs: [], wbs: [], meetings: [], tasks: [], comments: [], taskPart: "all", taskOpen: null, names: {}, apis: [], activity: [], events: [], me: "", meetView: "cal", meetType: "all", cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
-  docCat: "전체", previewId: null, previewText: {}, openMeet: null, notices: [], noticePart: "all", openNotice: null, mdHtml: {} };
+  docCat: "", previewId: null, previewText: {}, openMeet: null, notices: [], noticePart: "all", openNotice: null, mdHtml: {} };
 let db = null, assets = null, canWrite = true, userApi = null, meId = null;
 
 /* ---------- helpers ---------- */
@@ -1126,8 +1130,20 @@ const DOC_FINAL = "제출용 산출물"; // 지금 기준이 되는 문서 폴�
 // 폴더 = 문서의 category 값. 기본 폴더에 팀원이 직접 만든 폴더를 더하고 「기타」는 맨 뒤
 const docFolder = d => d.category === "ERD" ? "DB" : d.category || "기타"; // 옛 「ERD」 폴더는 「DB」로 합침
 const docFolders = () => [...new Set([DOC_FINAL, ...DOC_CATS.filter(c => c !== "기타"), ...S.docs.map(docFolder).filter(c => !DOC_CATS.includes(c)).sort(), "기타"])];
+// 종류 = 화면에서 폴더를 묶어 보이는 이름. 저장된 폴더 값은 그대로 두고, 여기 없는 새 폴더는 제 이름으로 보인다
+const DOC_KINDS = [["기획 · 명세서", ["수행계획서", "요구사항 명세서", "기능명세서", "ADMIN"]], ["API", ["API 명세서"]], ["DB", ["DB", "테이블 명세서"]], ["설계도 · 인프라", ["설계 자료", "AWS 인프라"]], ["테스트", ["QA"]], ["발표자료", []]];
+const docGroup = d => { const f = docFolder(d); return f === DOC_FINAL ? f : /발표/.test(d.title || d.fileName || "") ? "발표자료" : (DOC_KINDS.find(k => k[1].includes(f)) || [f])[0]; };
+const docGroupsUsed = () => { const u = [...new Set(S.docs.map(docGroup))].filter(k => k !== DOC_FINAL), ks = DOC_KINDS.map(k => k[0]); return [...ks.filter(k => u.includes(k)), ...u.filter(k => !ks.includes(k) && k !== "기타").sort(), ...u.filter(k => k === "기타")]; };
 function docFind(e) { S.docQ = e.target.value; const p = e.target.selectionStart; render(); const s = $(".dsearch"); if (s) { s.focus(); s.setSelectionRange(p, p); } }
-const DOC_RECENT = 6; // 첫 화면의 「최근 바뀐 문서」 수
+/* 최종 산출물: 과정 노션 「산출물 체크리스트」 15개 + 「산출물 안내」의 테스트 케이스. re = 제목으로 자동 연결, free = 원본 + PDF 짝이 필요 없는 것 */
+const DELIVER_DUE = "2027-01-22", DELIVER = [
+  { n: 1, name: "역할표 · 그라운드룰", re: /역할표|그라운드/ }, { n: 2, name: "수행계획서", re: /수행\s*계획서/ }, { n: 3, name: "요구사항 명세서", re: /요구사항\s*명세/ },
+  { n: 4, name: "인프라 구성도", re: /인프라.*(구성도|구조도)/ }, { n: 5, name: "클라우드 사용계획서", re: /클라우드|사용\s*(계획|신청)서/ },
+  { n: 6, name: "도메인별 기술 산출물", re: /DB 설계서|ERD|테이블 명세|흐름도|시스템 구성도|서비스 구성도/ }, { n: 7, name: "WBS · 스크럼 · 회의록", re: /WBS|스크럼|회의록/i },
+  { n: 8, name: "GitHub 주소 · README", re: /^GitHub|README/i, free: true }, { n: 9, name: "중간 발표자료", re: /중간\s*발표/ }, { n: 10, name: "최종 발표자료 (결과보고서)", re: /최종\s*발표|프로젝트\s*결과\s*보고서/ },
+  { n: 11, name: "시안 영상", re: /영상/, free: true }, { n: 12, name: "멘토링 일지", re: /멘토링/ }, { n: 13, name: "TIL 블로그 주소", re: /TIL|블로그/i, free: true },
+  { n: 14, name: "기능명세서", re: /기능\s*명세/ }, { n: 15, name: "API 명세서", re: /API\s*명세/ }, { n: 16, name: "테스트 케이스", re: /테스트\s*케이스/ }];
+const deliverOf = d => +d.item || (DELIVER.find(x => x.re.test(d.title || d.fileName || "")) || {}).n || 0;
 const docAt = d => d.updatedAt || d.createdAt || 0, docWho = d => (d.updatedAt && d.updatedBy) || d.by || "";
 const docName = d => { const t = d.title || d.fileName || "제목 없음"; return t === d.fileName ? t.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ") : t; }; // 파일 이름 그대로인 제목은 확장자 · 밑줄을 빼고 보인다
 const docExt = d => d.assetId ? (extOf(d.fileName) || "file").slice(0, 4) : "link";
@@ -1144,35 +1160,55 @@ function docRow(d, withFolder) {
       !withFolder && d.note && h("span", { class: "note", text: d.note.split("\n")[0] })),
     h("button", { class: "dot3", type: "button", title: "자세히 · 수정 · 삭제", "aria-label": name + " 자세히 · 수정 · 삭제", text: "⋯", onclick: () => docDetail(d) }));
 }
-function docFinals(ds) { // 「01 수행계획서 (PDF)」「01 수행계획서 (Word)」처럼 앞 번호가 같으면 한 줄로 묶는다
+function docGroups(ds) { // 「01 수행계획서 (PDF)」「01 수행계획서 (Word)」처럼 앞 번호가 같으면 한 문서로 묶는다
   const g = new Map();
-  for (const d of ds.slice().sort((a, b) => (a.title || "").localeCompare(b.title || "", "ko"))) { const n = (/^\d+/.exec(d.title || "") || [])[0], k = n || d.id; g.has(k) ? g.get(k).ds.push(d) : g.set(k, { n, ds: [d] }); }
-  return h("ol", { class: "finals" }, [...g.values()].map(({ n, ds }) => h("li", null,
-    h("span", { class: "no", text: n || "" }),
-    h("span", { class: "nm", text: docName(ds[0]).replace(/^\d+\s*/, "").replace(/\s*\([^)]*\)$/, "") }),
-    h("span", { class: "fmts" }, ds.filter(docUrl).sort((a, b) => (docExt(b) === "pdf") - (docExt(a) === "pdf")).map(d => h("a", { class: "fmt t-" + docExt(d), href: docUrl(d), target: "_blank", rel: "noopener", title: d.title || null, "aria-label": docName(d) + " " + openLabel(d), text: docKind(d) }))))));
+  for (const d of ds.slice().sort((a, b) => (a.title || "").localeCompare(b.title || "", "ko"))) { const k = (/^\d+/.exec(d.title || "") || [])[0] || d.id; g.has(k) ? g.get(k).push(d) : g.set(k, [d]); }
+  return [...g.values()];
+}
+function deliverState(x) { // 준비됨 = 제출 폴더(또는 직접 고른 것)에 있고, 문서마다 PDF와 원본 파일이 다 있음
+  const mine = S.docs.filter(d => (d.item || docFolder(d) === DOC_FINAL) && deliverOf(d) === x.n && docUrl(d));
+  if (mine.length) {
+    const lack = new Set();
+    if (!x.free) for (const ds of docGroups(mine)) { const e = ds.map(docExt); if (!e.includes("pdf")) lack.add("PDF"); if (!e.some(v => v !== "pdf" && v !== "link")) lack.add("원본 파일"); }
+    return { ds: mine, st: lack.size ? "part" : "ok", why: lack.size ? [...lack].join("와 ") + (lack.has("원본 파일") ? "이" : "가") + " 더 필요해요" : "" };
+  }
+  const near = S.docs.filter(d => !d.item && docFolder(d) !== DOC_FINAL && deliverOf(d) === x.n && docUrl(d)).sort((a, b) => docAt(b) - docAt(a)), f = near.length && docGroup(near[0]);
+  return near.length ? { ds: near.filter(d => docGroup(d) === f), st: "part", why: "「" + f + "」에 있어요. 제출용은 아직 안 정했어요" } : { ds: [], st: "none", why: "" };
+}
+function deliverList() {
+  const all = DELIVER.map(x => ({ ...x, ...deliverState(x) })), ok = all.filter(x => x.st === "ok").length, left = dayDiff(today(), DELIVER_DUE);
+  const fmts = ds => h("span", { class: "fmts" }, ds.slice().sort((a, b) => (docExt(b) === "pdf") - (docExt(a) === "pdf")).map(d => h("a", { class: "fmt t-" + docExt(d), href: docUrl(d), target: "_blank", rel: "noopener", title: d.title || null, "aria-label": docName(d) + " " + openLabel(d), text: docKind(d) })));
+  const short = d => docName(d).replace(/^\d+\s*/, "").replace(/\s*\([^)]*\)$/, "").replace(/\s*제출본$/, "");
+  return [h("div", { class: "dlv-head" }, h("h3", { text: "최종 산출물" }), h("p", null, "1월 22일(금) 18:00까지", h("b", { text: left > 0 ? left + "일 남음" : left === 0 ? "오늘 마감" : "마감 지남" })),
+      h("p", { class: "muted", text: "문서마다 원본 파일과 PDF를 함께 냅니다. " + all.length + "개 가운데 " + ok + "개가 준비됐어요." }),
+      S.docs.some(d => docFolder(d) === DOC_FINAL) && h("button", { class: "ws-link", type: "button", text: "올린 제출 파일 고치기", onclick: () => { S.docCat = DOC_FINAL; render(); scrollTo(0, 0); } })),
+    h("ol", { class: "dlv" }, all.map(x => h("li", { class: "is-" + x.st },
+      h("span", { class: "no", text: x.n }),
+      h("div", { class: "bd" }, h("div", { class: "nm" }, x.name, h("span", { class: "st", text: { ok: "준비됨", part: "더 필요", none: "없음" }[x.st] })),
+        x.why && h("div", { class: "why", text: x.why }),
+        docGroups(x.ds).map(ds => h("div", { class: "file" }, h("span", { class: "fn", text: short(ds[0]) }), fmts(ds))),
+        x.n === 7 && h("div", { class: "file" }, h("span", { class: "fn", text: "스크럼 · 회의록" }), h("span", { class: "fmts" }, h("a", { class: "fmt", href: "#meetings", text: "회의록 탭" })))),
+      editable() && x.st !== "ok" && h("button", { class: "btn add", type: "button", "aria-label": x.name + " 올리기", text: "올리기", onclick: () => docForm(null, { category: DOC_FINAL, item: String(x.n) }) }))))];
 }
 function viewDocs() {
-  const q = (S.docQ || "").trim().toLowerCase(), all = docFolders().filter(f => S.docs.some(d => docFolder(d) === f));
-  const cur = !q && all.includes(S.docCat) ? S.docCat : "전체"; // 찾기는 늘 모든 폴더에서 한다
-  const go = (f, every) => () => { S.docCat = f; S.docAll = !!every; S.docQ = ""; render(); scrollTo(0, 0); };
+  const q = (S.docQ || "").trim().toLowerCase(), all = docGroupsUsed();
+  const cur = q ? "" : S.docCat === "@new" || S.docCat === "@all" || S.docCat === DOC_FINAL || all.includes(S.docCat) ? S.docCat : "@final"; // 찾기는 늘 모든 폴더에서 한다
+  const go = f => () => { S.docCat = f; S.docQ = ""; render(); scrollTo(0, 0); };
   const hit = d => [d.title, d.fileName, d.note, d.by, docFolder(d)].join(" ").toLowerCase().includes(q);
-  const nav = h("nav", { class: "dnav", "aria-label": "문서 폴더" }, ["전체", ...all].map(f =>
-    h("button", { type: "button", "aria-current": cur === f ? "true" : null, onclick: go(f) }, f === "전체" ? "한눈에 보기" : f)));
+  const news = S.docs.some(d => isNews("docs", d, (S.newSince || {}).docs || Date.now()));
+  const item = (k, label, dot) => h("button", { type: "button", "aria-current": cur === k || (k === "@final" && cur === DOC_FINAL) ? "true" : null, onclick: go(k) }, label, dot && h("span", { class: "dot", role: "img", "aria-label": "새 글 있음" }));
+  const nav = h("nav", { class: "dnav", "aria-label": "문서 종류" }, item("@final", "최종 산출물"), item("@new", "최근 바뀐 문서", news), item("@all", "모든 문서"), h("span", { class: "lb", text: "종류별" }), all.map(f => item(f, f)));
   requestAnimationFrame(() => { const on = nav.querySelector("[aria-current]"); if (on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 14; }); // 좁은 화면: 다시 그려도 고른 폴더가 보이게
-  const list = S.docs.filter(d => (cur === "전체" || docFolder(d) === cur) && (!q || hit(d))).sort((a, b) => docAt(b) - docAt(a)); // 마지막으로 바뀐 순
-  const sec = (title, side, ...kids) => h("section", { class: "dfold" }, h("div", { class: "dsec" }, h("h3", { text: title }), side), kids);
-  const link = (text, on) => h("button", { class: "dmore", type: "button", text, onclick: on });
+  const byAt = (a, b) => docAt(b) - docAt(a), byName = (a, b) => (a.title || "").localeCompare(b.title || "", "ko");
+  const sec = (title, ds, withFolder) => h("section", { class: "dfold" }, h("div", { class: "dsec" }, h("h3", { text: title })), ds.map(d => docRow(d, withFolder)));
   let body;
-  if (!list.length) body = h("div", { class: "empty", text: loadingOr("docs", q ? "「" + S.docQ + "」에 맞는 문서가 없습니다. 다른 낱말로 찾아 보세요." : "API 명세서, 기능명세서, 수행계획서 같은 문서를 등록하면 여기에 모입니다.") });
-  else if (q) body = sec("찾은 문서 " + list.length + "개", null, list.map(d => docRow(d, true)));
-  else if (cur === DOC_FINAL) body = sec(cur, null, list.sort((a, b) => (a.title || "").localeCompare(b.title || "", "ko")).map(d => docRow(d)));
-  else if (cur !== "전체") body = sec(cur, null, list.map(d => docRow(d)));
-  else if (S.docAll) body = sec("모든 문서", link("한눈에 보기로", go("전체")), list.map(d => docRow(d, true)));
+  if (q) { const ds = S.docs.filter(hit).sort(byAt); body = ds.length ? sec("찾은 문서 " + ds.length + "개", ds, true) : h("div", { class: "empty", text: loadingOr("docs", "「" + S.docQ + "」에 맞는 문서가 없습니다. 다른 낱말로 찾아 보세요.") }); }
+  else if (cur === "@final") body = S.loaded.docs ? deliverList() : h("div", { class: "empty", text: loadingOr("docs", "") });
+  else if (cur === "@new") body = sec("최근 바뀐 문서", S.docs.slice().sort(byAt).slice(0, 10), true);
+  else if (cur === "@all") body = [DOC_FINAL, ...all].map(k => [k, S.docs.filter(d => docGroup(d) === k).sort(k === DOC_FINAL ? byName : byAt)]).filter(x => x[1].length).map(([k, ds]) => sec(k, ds));
   else {
-    const fin = list.filter(d => docFolder(d) === DOC_FINAL), rest = list.filter(d => docFolder(d) !== DOC_FINAL);
-    body = [fin.length ? sec(DOC_FINAL, link("고치기 · 자세히", go(DOC_FINAL)), docFinals(fin)) : null,
-      rest.length ? sec("최근 바뀐 문서", rest.length > DOC_RECENT && link("모든 문서 보기", go("전체", true)), rest.slice(0, DOC_RECENT).map(d => docRow(d, true))) : null];
+    const ds = S.docs.filter(d => docGroup(d) === cur).sort(cur === DOC_FINAL ? byName : byAt), fs = docFolders().filter(f => ds.some(d => docFolder(d) === f));
+    body = fs.length > 1 && cur !== "발표자료" ? fs.map(f => sec(f, ds.filter(d => docFolder(d) === f))) : sec(cur, ds); // 한 종류에 폴더가 여럿이면 폴더별로 나눠 보인다
   }
   const search = h("input", { class: "dsearch", type: "search", placeholder: "문서 찾기 (제목 · 파일 이름 · 메모 · 올린 사람)", "aria-label": "문서 찾기", value: S.docQ || "",
     oninput: e => { if (!e.isComposing) docFind(e) }, oncompositionend: docFind }); // 한글 조합 중에 다시 그리면 글자가 끊긴다
@@ -1181,16 +1217,17 @@ function viewDocs() {
 }
 // 같은 내용의 파일을 또 올리지 않도록 SHA-256을 같이 저장해 비교한다
 async function sha256(buf) { const d = await crypto.subtle.digest("SHA-256", buf); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-function docForm(d) { // d가 있으면 수정: 제목·분류·메모를 고치거나 파일(링크)을 새것으로 바꾼다
+function docForm(d, init) { // d가 있으면 수정: 제목·분류·메모를 고치거나 파일(링크)을 새것으로 바꾼다
   const isFile = d ? !!d.assetId : null, fields = [];
   if (assets && isFile !== false) fields.push({ name: "file", label: d ? "새 파일로 바꾸기 (선택)" : "파일", type: "file", hint: d ? "고른 파일로 내용이 바뀌고 이전 파일은 지워집니다. 지금 파일: " + (d.fileName || "") : "PDF, 이미지, HTML, 엑셀, 워드, 한글, ERD, Markdown 등 10MB 이하. 자주 고치는 문서는 구글 문서 링크가 더 편합니다." });
   if (isFile !== true) fields.push({ name: "link", label: d ? "링크" : assets ? "또는 링크" : "링크", type: "url", placeholder: "https://", hint: d ? "" : "구글 드라이브, 노션, GitHub 등 외부 문서 주소" });
-  fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "폴더", half: true, list: docFolders(), placeholder: "골라도 되고 새 이름을 써도 됩니다", hint: "목록에 없는 이름을 쓰면 새 폴더가 생깁니다." }, { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
-  openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d, category: docFolder(d) } : { category: S.docCat && S.docCat !== "전체" ? S.docCat : "" },
+  fields.push({ name: "title", label: "제목", half: true, placeholder: "비워 두면 파일 이름" }, { name: "category", label: "폴더", half: true, list: docFolders(), placeholder: "골라도 되고 새 이름을 써도 됩니다", hint: "목록에 없는 이름을 쓰면 새 폴더가 생깁니다." }, { name: "item", label: "최종 산출물", type: "select", options: [["", "제목 보고 자동으로"], ...DELIVER.map(x => [String(x.n), x.n + ". " + x.name])], hint: "최종 산출물 목록의 어느 줄에 보일지 고릅니다. 자동은 「" + DOC_FINAL + "」 폴더에 있는 문서만 보입니다." },
+    { name: "note", label: "메모", type: "textarea", rows: 2, placeholder: "버전, 변경 사항 등" });
+  openForm({ title: d ? "문서 수정" : "문서 등록", submit: d ? "저장" : "등록", fields, values: d ? { ...d, category: docFolder(d), item: d.item || "" } : init || { category: docFolders().includes(S.docCat) ? S.docCat : "" },
     onSubmit: async v => {
       if (!v.category.trim()) return "폴더를 골라 주세요. 맞는 곳이 없으면 「기타」로 넣어 주세요.";
       const others = S.docs.filter(x => !d || x.id !== d.id);
-      const row = { title: v.title, category: v.category.trim().slice(0, 30), note: v.note };
+      const row = { title: v.title, category: v.category.trim().slice(0, 30), note: v.note, item: v.item };
       let oldAsset = null;
       if (v.file) {
         if (v.file.size > 10 * 1048576) return "파일이 10MB를 넘습니다. 구글 드라이브에 올리고 링크로 등록해 주세요.";
@@ -1246,62 +1283,43 @@ const wbsWho = names => { // 누구 기준으로 볼지: 처음엔 로그인한 
   return names.includes(S.wbsWho) ? S.wbsWho : "";
 };
 const wbsMine = who => r => !who || ownersOf(r.owner).some(p => p === who || p === "전원");
-function wbsDash() {
-  const sh = S.sheet, t = today(), team = wbsStats(sh.real, t), names = team.person.map(p => p.name), who = wbsWho(names);
-  const mineRows = sh.real.filter(wbsMine(who)); // 목록에는 「전원」 줄도 넣는다
-  const s = who ? wbsStats(sh.real.filter(r => ownersOf(r.owner).includes(who)), t) : team, sl = who ? wbsStats(mineRows, t) : team; // 숫자는 시트 요약처럼 본인 줄만
-  const pc = x => (x * 100).toFixed(1) + "%", gap = (s.actual - s.plan) * 100, byEnd = (a, b) => (a.end || "").localeCompare(b.end || "");
-  const card = (k, v, d, cls, ratio) => h("a", { href: "#wbs" }, h("span", { class: "k", text: k }), h("span", { class: "v" + (cls ? " " + cls : ""), text: v }),
-    ratio != null && h("div", { class: "bar" }, h("i", { style: "width:" + clamp(ratio * 100, 0, 100) + "%" })), h("span", { class: "d", text: d }));
-  const wrow = r => h("div", { class: "wrow", title: [r.detail, r.note].filter(Boolean).join("\n") || null },
-    h("span", { class: "c", text: r.code }), h("span", null, r.name, (!who || ownersOf(r.owner).length > 1) && h("span", { class: "o", text: "  " + r.owner })),
-    h("span", { class: "e" + (r.end && r.end < t ? " late" : ""), text: (r.end && r.end < t ? "지남 " : "~") + shortDate(r.end) }));
-  const lateOf = n => team.late.filter(wbsMine(n)).filter(r => !n || ownersOf(r.owner).includes(n)).length;
-  const whoBar = h("div", { class: "wbs-who" }, h("span", { class: "k", text: "누구 기준으로 볼까요" }),
-    h("div", { class: "chips", role: "group", "aria-label": "담당자" }, [["", "팀 전체"], ...names.map(n => [n, n])].map(([k, label]) => {
-      const ln = k ? lateOf(k) : 0;
-      return h("button", { class: "chip", type: "button", "aria-pressed": String(who === k), title: ln ? "기한 지난 작업 " + ln + "줄" : null, onclick: () => { S.wbsWho = k; render(); } }, label, ln ? h("span", { class: "late-n", text: " · " + ln }) : null);
-    })));
-  const glance = h("div", { class: "glance" },
-    card(who ? who + " 진척" : "프로젝트 완성도", pc(s.actual), "완료 " + s.done + " / " + s.n + "줄" + (s.hold ? " (보류 " + s.hold + " 제외)" : ""), "", s.actual),
-    card("오늘 진척 (계획 → 실제)", pc(s.plan) + " → " + pc(s.actual), Math.abs(gap) < 0.05 ? "계획대로" : gap > 0 ? "계획보다 " + gap.toFixed(1) + "%p 앞섬" : "계획보다 " + (-gap).toFixed(1) + "%p 늦음", gap < -0.05 ? "crit" : "good"),
-    card("오늘까지 목표 달성", s.hit + " / " + s.goal, s.goal > s.hit ? "아직 안 끝난 목표 " + (s.goal - s.hit) + "줄" : "모두 달성", "", s.goal ? s.hit / s.goal : 1),
-    card("기한 지난 작업", sl.late.length + "줄", sl.late.length ? "아래 「오늘 할 일」 맨 위에 있어요" : "없어요", sl.late.length ? "crit" : "good"));
-  // 오늘: 기한 지난 것을 먼저, 그다음 오늘 기간에 든 남은 작업
-  const todayP = panel("오늘 할 일", h("span", { class: "sheet-note", text: fmtDate(t, true) }), h("div", { class: "panel-body" },
-    sl.late.length ? [h("div", { class: "sec-h crit", text: "기한 지남 " + sl.late.length }), sl.late.sort(byEnd).map(wrow)] : null,
-    sl.today.length ? [h("div", { class: "sec-h", text: "오늘까지 · 진행 기간 " + sl.today.length }), sl.today.sort(byEnd).map(wrow)] : null,
-    !sl.late.length && !sl.today.length && h("div", { class: "muted", text: "오늘 할 작업이 없습니다." })));
-  // 이번 주: 「주차별 목표」 탭 + WBS에서 그 주에 걸친 남은 줄
-  const wk = sh.weeks.find(w => w.start <= t && t <= w.end) || sh.weeks.find(w => w.start > t);
-  let week = null;
-  if (wk) {
-    const live = mineRows.filter(r => r.status !== "hold"), started = live.filter(r => r.start >= wk.start && r.start <= wk.end), sd = started.filter(r => r.status === "done").length;
-    const left = live.filter(r => r.status !== "done" && r.start && r.start <= wk.end && (r.end || r.start) >= wk.start && !(r.end && r.end < t)).sort(byEnd);
-    const by = {}; for (const r of left) for (const p of ownersOf(r.owner)) (by[p] = by[p] || []).push(r);
-    const lines = String(wk.todo || "").split("\n").map(x => x.trim()).filter(Boolean);
-    week = panel("이번 주 · " + wk.label, h("span", { class: "sheet-note", text: shortDate(wk.start) + " ~ " + shortDate(wk.end) }), h("div", { class: "panel-body" },
-      h("div", { class: "wk-goal", text: wk.goal }),
-      lines.length && h("ul", { class: "wk-list" }, lines.map(x => h("li", { class: who && x.includes(who) ? "me" : null, text: x }))),
-      wk.off && h("div", { class: "wk-meta" }, wk.off.split("\n").filter(x => x.trim()).map(x => h("span", { class: "tag", text: x.trim() }))),
-      h("div", { class: "wk-prog" }, h("span", { text: "이번 주 시작한 줄 " + sd + " / " + started.length + " 끝냄" }), h("div", { class: "bar" }, h("i", { style: "width:" + (started.length ? sd / started.length * 100 : 0) + "%" }))),
-      h("h3", { class: "group-h", text: "이번 주 남은 작업 " + left.length }),
-      !left.length ? h("div", { class: "muted", text: "이번 주에 남은 작업이 없습니다." })
-        : who ? left.map(wrow)
-        : Object.entries(by).map(([p, rs]) => h("details", { class: "who" }, h("summary", null, p, h("span", { class: "n", text: rs.length + "줄" })), rs.map(wrow)))));
-  }
-  const people = !who && panel("사람별 · 오늘까지 목표 대비 달성", h("span", { class: "sheet-note", text: "이름을 누르면 그 사람 기준으로 봅니다" }), h("div", { class: "panel-body" },
-    h("div", { class: "prow head" }, h("span", { text: "담당" }), h("span", { text: "목표 달성" }), h("span", { text: "전체 진척" }), h("span", { class: "miss", text: "아직 안 끝난 목표" })),
-    team.person.slice().sort((a, b) => (a.goal ? a.hit / a.goal : 1) - (b.goal ? b.hit / b.goal : 1)).map(p => h("div", { class: "prow" },
-      h("button", { class: "nm", type: "button", text: p.name, onclick: () => { S.wbsWho = p.name; render(); window.scrollTo(0, 0); } }),
-      h("div", { class: "prog" }, h("div", { class: "bar" }, h("i", { style: "width:" + (p.goal ? p.hit / p.goal * 100 : 100) + "%" })), h("span", { style: "width:auto", text: p.hit + "/" + p.goal })),
-      h("span", { class: "num", text: (p.total ? Math.round(p.done / p.total * 100) : 0) + "%" }),
-      h("div", { class: "miss" }, p.miss.length ? p.miss.map(r => h("span", { class: "tag", title: r.name + " (종료 " + shortDate(r.end) + ")", text: r.code + " " + r.name })) : h("span", { class: "ok", text: "모두 달성" }))))));
-  const phases = [h("h2", { class: "sec-title", text: "큰 작업별 진척" }), h("div", { class: "phase-grid" }, s.phases.map(p => h("button", { class: "phase-card", type: "button", title: "아래 표에서 펼쳐 보기",
-    onclick: () => { (S.wbsFold || (S.wbsFold = {}))[p.code] = true; S.wbsView = "all"; S.wbsQ = ""; render(); const el = $("#wbs-r-" + p.code.replace(/\./g, "-")) || $("#wbs-table"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); } } },
-    h("span", { class: "k", text: p.code + ". " + p.name }), h("span", { class: "v", text: (p.n ? Math.round(p.done / p.n * 100) : 0) + "%" }),
-    h("div", { class: "bar" }, h("i", { style: "width:" + (p.n ? p.done / p.n * 100 : 0) + "%" })), h("span", { class: "d", text: "완료 " + p.done + " / " + p.n }))))];
-  return [whoBar, glance, h("div", { class: "wdash" }, h("div", { class: "col" }, todayP), h("div", { class: "col" }, week)), people, ...phases];
+const wbsRest = r => r.status !== "done" && r.status !== "hold";
+function wbsTask(r, t) { // 할 일 한 줄: 이름 → 담당 · 코드, 오른쪽에 언제까지인지
+  const late = r.end && r.end < t, d = r.end ? dayDiff(r.end, t) : 0;
+  return h("div", { class: "ws-task", title: [r.detail, r.note].filter(Boolean).join("\n") || null },
+    h("div", null, h("div", { class: "nm", text: r.name }), h("div", { class: "sub", text: [r.owner, r.code].filter(Boolean).join(" · ") })),
+    h("span", { class: "due" + (late ? " late" : r.end === t ? " now" : ""), text: late ? d + "일 지남" : r.end === t ? "오늘까지" : r.end ? shortDate(r.end) + "까지" : "" }));
+}
+function wbsNow(who, t) { // 「지금」: 계획과 비교한 한 줄, 급한 순서의 할 일, 이번 주 목표, 큰 작업
+  const sh = S.sheet, s = wbsStats(who ? sh.real.filter(r => ownersOf(r.owner).includes(who)) : sh.real, t); // 숫자는 시트 요약처럼 본인 줄만
+  const byEnd = (a, b) => (a.end || "9999").localeCompare(b.end || "9999"), left = sh.real.filter(wbsMine(who)).filter(wbsRest).sort(byEnd); // 목록에는 「전원」 줄도 넣는다
+  const wk = sh.weeks.find(w => w.start <= t && t <= w.end) || sh.weeks.find(w => w.start > t), wkEnd = wk ? wk.end : t, gap = s.done - s.goal;
+  const late = left.filter(r => r.end && r.end < t), now = left.filter(r => r.end === t), week = left.filter(r => r.end > t && r.end <= wkEnd), next = left.filter(r => !r.end || r.end > wkEnd);
+  const group = (title, rs, cls) => rs.length ? h("section", { class: "ws-group" }, h("h3", { class: cls || null }, title, h("span", { text: rs.length + "개" })), rs.map(r => wbsTask(r, t))) : null;
+  const pc = x => clamp(x * 100, 0, 100).toFixed(1) + "%";
+  const sum = h("section", { class: "panel ws-sum" }, h("h2", null, (who ? who + " 님은 " : "우리 팀은 ") + "계획", gap === 0 ? "대로 가고 있어요" : ["보다 ", h("b", { class: gap < 0 ? "crit" : null, text: Math.abs(gap) + "개 " + (gap > 0 ? "앞서" : "늦어") }), gap > 0 ? " 있어요" : "지고 있어요"]),
+    h("div", { class: "ws-bar", role: "img", "aria-label": "완료 " + pc(s.actual) + ", 오늘까지 계획 " + pc(s.plan) }, h("i", { style: "width:" + pc(s.actual) }), h("em", { style: "left:" + pc(s.plan) })),
+    h("p", null, h("span", { class: "k done", text: "완료 " + s.done + "개" }), h("span", { class: "k plan", text: "오늘까지 계획 " + s.goal + "개" }), h("span", { text: "전체 " + s.n + "개" + (s.hold ? " (보류 " + s.hold + "개 빼고)" : "") }), late.length > 0 && h("b", { class: "crit", text: "기한 지난 일 " + late.length + "개" })));
+  const todo = panel(who ? who + " 님 할 일" : "팀 할 일", h("span", { class: "sheet-note", text: fmtDate(t, true) }), h("div", { class: "ws-body" },
+    group("기한이 지났어요", late, "crit"), group("오늘까지", now), group("이번 주 안에", week),
+    !late.length && !now.length && !week.length && h("p", { class: "ws-none", text: "이번 주까지 할 일을 모두 끝냈어요." }),
+    who ? group("그다음", next.slice(0, 5)) : null,
+    next.length > (who ? 5 : 0) && h("button", { class: "ws-link", type: "button", text: "일정표에서 남은 일 모두 보기", onclick: () => { S.wbsTab = "plan"; S.wbsView = "left"; S.wbsQ = ""; render(); scrollTo(0, 0); } })));
+  const goal = wk && panel("이번 주 목표", h("span", { class: "sheet-note", text: shortDate(wk.start) + " ~ " + shortDate(wk.end) }), h("div", { class: "ws-body" }, h("p", { class: "ws-goal", text: wk.goal }),
+    h("ul", { class: "ws-lines" }, String(wk.todo || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => h("li", { class: who && x.includes(who) ? "me" : null, text: x }))),
+    wk.off && h("p", { class: "sub", text: wk.off.split("\n").map(x => x.trim()).filter(Boolean).join(", ") })));
+  const phases = panel("큰 작업", null, h("div", { class: "ws-body" }, s.phases.map(p => h("button", { class: "ws-phase", type: "button", title: "일정표에서 보기",
+    onclick: () => { (S.wbsFold || (S.wbsFold = {}))[p.code] = true; S.wbsTab = "plan"; S.wbsView = "all"; S.wbsQ = ""; S.wbsWho = ""; render(); const el = $("#wbs-r-" + p.code); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); } } },
+    h("span", { class: "nm", text: p.name }), h("span", { class: "pc", text: Math.round(p.done / p.n * 100) + "%" }), h("div", { class: "bar" }, h("i", { style: "width:" + p.done / p.n * 100 + "%" }))))));
+  return [sum, h("div", { class: "ws-cols" }, todo, h("div", { class: "ws-side" }, goal, phases))];
+}
+function wbsPeople(t) {
+  const ps = wbsStats(S.sheet.real, t).person.sort((a, b) => b.miss.length - a.miss.length || a.name.localeCompare(b.name, "ko"));
+  return panel("사람별 진척", h("span", { class: "sheet-note", text: "이름을 누르면 그 사람의 할 일을 봅니다" }), h("div", { class: "ws-body" }, ps.map(p => h("div", { class: "ws-person" },
+    h("button", { class: "nm", type: "button", text: p.name, onclick: () => { S.wbsWho = p.name; S.wbsTab = "now"; render(); scrollTo(0, 0); } }),
+    h("div", null, h("div", { class: "ws-bar", role: "img", "aria-label": "완료 " + p.done + "개, 오늘까지 계획 " + p.goal + "개, 전체 " + p.total + "개" }, h("i", { style: "width:" + (p.total ? p.done / p.total * 100 : 0) + "%" }), h("em", { style: "left:" + (p.total ? p.goal / p.total * 100 : 0) + "%" })),
+      h("div", { class: "sub", text: "전체 " + p.total + "개 중 " + p.done + "개 완료" })),
+    h("div", { class: "miss" }, p.miss.length ? [h("b", { text: "오늘까지 할 일 중 " + p.miss.length + "개 남음" }), h("div", { class: "sub", text: p.miss.slice(0, 3).map(r => r.name).join(", ") + (p.miss.length > 3 ? " 외 " + (p.miss.length - 3) + "개" : "") })] : h("span", { class: "sub", text: "오늘까지 계획을 모두 끝냈어요" }))))));
 }
 function viewWbs() {
   const m = wbsModel(), t = today(), sh = S.sheet;
@@ -1309,16 +1327,14 @@ function viewWbs() {
   const pct = d => clamp(dayDiff(min, d) / span * 100, 0, 100);
   const ticks = [];
   if (span) { const c = toDate(min); c.setDate(1); if (iso(c) < min) c.setMonth(c.getMonth() + 1); while (iso(c) <= max) { ticks.push([pct(iso(c)), (c.getMonth() + 1) + "월"]); c.setMonth(c.getMonth() + 1); } if (!ticks.length || ticks[0][0] > 12) ticks.unshift([0, shortDate(min)]); }
-  // 단계 접기: 직접 누른 값이 없으면 진행 중·지연이거나 오늘이 기간 안에 든 단계만 펼친다
+  // 단계 접기: 직접 누른 값이 없으면 맨 위 단계만, 그중 다 끝나지 않은 것만 펼친다
   const byCode = {}; for (const r of m.rows) if (r.code) byCode[r.code] = r;
   const fold = S.wbsFold || (S.wbsFold = {});
-  const isOpen = r => fold[r.code] ?? (r._status === "doing" || r._late || (!!toDate(r._start) && r._start <= t && t <= (r._end || "")));
+  const isOpen = r => fold[r.code] ?? (!r._level && r._status !== "done");
   const hidden = r => String(r.code || "").split(".").slice(0, -1).some((_, i, a) => { const p = byCode[a.slice(0, i + 1).join(".")]; return p && !isOpen(p); });
   // 보기 · 검색 · 담당을 고르면 묶음 없이 해당 줄만 펼쳐 보인다
   const view = S.wbsView || "all", q = (S.wbsQ || "").trim().toLowerCase(), who = sh ? wbsWho(wbsStats(sh.real, t).person.map(p => p.name)) : "";
-  const wk = sh && (sh.weeks.find(w => w.start <= t && t <= w.end) || sh.weeks.find(w => w.start > t));
-  const pick = { left: r => r._status !== "done" && r._status !== "hold", late: r => r._late, done: r => r._status === "done",
-    week: r => wk && r._status !== "done" && toDate(r._start) && r._start <= wk.end && (r._end || r._start) >= wk.start }[view];
+  const pick = { left: r => r._status !== "done" && r._status !== "hold", late: r => r._late, done: r => r._status === "done" }[view];
   const flat = !!(pick || q || who);
   const shown = flat ? m.rows.filter(r => !r._phase && (!pick || pick(r)) && wbsMine(who)(r) && (!q || [r.code, r.name, r.group, r.owner, r.detail, r.note].some(x => String(x || "").toLowerCase().includes(q))))
     : m.rows.filter(r => !hidden(r));
@@ -1329,17 +1345,16 @@ function viewWbs() {
       const l = pct(r._start), w = Math.max(dayDiff(r._start, r._end) + 1, 1) / span * 100;
       g = h("div", { class: "span " + st, style: "left:" + l + "%;width:" + Math.min(w, 100 - l) + "%", title: fmtDate(r._start) + " ~ " + fmtDate(r._end) }, h("i", { style: "width:" + r._progress + "%" }));
     }
-    return h("tr", { id: "wbs-r-" + String(r.code || "").replace(/\./g, "-"), class: (r._phase ? "phase " : "") + (r._late ? "is-late" : "") },
-      h("td", { class: "code", text: r.code || "" }),
-      h("td", { class: "name", style: "padding-left:" + (10 + (flat ? 0 : r._level) * 16) + "px" }, h("div", { class: "nw" },
+    return h("tr", { id: "wbs-r-" + String(r.code || "").replace(/\./g, "-"), class: (r._phase ? "phase " + (r._level ? "sub-ph " : "") : "") + (r._late ? "is-late" : "") },
+      h("td", { class: "name", style: "padding-left:" + (14 + (flat ? 0 : r._level) * 18) + "px" }, h("div", { class: "nw" },
         r._phase ? h("button", { class: "fold", type: "button", "aria-expanded": String(open), "aria-label": (open ? "접기: " : "펼치기: ") + (r.name || ""), text: open ? "▾" : "▸", onclick: () => { fold[r.code] = !open; render(); } }) : h("span", { class: "fold" }),
-        sh ? h("span", { class: "nm", title: [r.owner, r.detail, r.note].filter(Boolean).join("\n") || null, text: r.name || "이름 없음" })
+        h("span", { class: "cd", text: r.code || "" }),
+        sh ? h("span", { class: "nm", title: [r.detail, r.note].filter(Boolean).join("\n") || null, text: r.name || "이름 없음" })
           : h(editable() ? "button" : "span", { class: "nm", type: "button", title: editable() ? "눌러서 수정·삭제" : null, text: r.name || "이름 없음", onclick: editable() ? () => editTask(r) : null }),
-        (() => { const lt = S.tasks.filter(t => t.wbsId === r.id); return lt.length ? [" ", h("span", { class: "tag", text: "업무 " + lt.filter(t => t.status === "done").length + "/" + lt.length })] : null; })())),
-      h("td", { text: r.owner || "" }),
-      h("td", { class: "dates", text: toDate(r._start) || toDate(r._end) ? shortDate(r._start) + " ~ " + shortDate(r._end) : "" }),
-      h("td", null, h("div", { class: "prog" }, h("div", { class: "bar" }, h("i", { style: "width:" + r._progress + "%" })), h("span", { text: r._progress + "%" }))),
-      h("td", null, h("span", { class: "pill " + st, text: r._late ? "지연" : STATUS[r._status] })),
+        (() => { const lt = S.tasks.filter(t => t.wbsId === r.id); return lt.length ? h("span", { class: "tag", text: "업무 " + lt.filter(t => t.status === "done").length + "/" + lt.length }) : null; })())),
+      h("td", { class: "ow", text: r.owner || "" }),
+      h("td", { class: "dates", text: !toDate(r._start) && !toDate(r._end) ? "" : r._start === r._end ? shortDate(r._end) : shortDate(r._start) + " ~ " + shortDate(r._end) }),
+      h("td", null, r._phase || !sh ? h("span", { class: "pct" + (r._late ? " late" : ""), text: r._progress + "%" }) : h("span", { class: "pill " + st, text: r._late ? "지남" : STATUS[r._status] })),
       h("td", null, h("div", { class: "gantt" }, h("div", { class: "track" }), g, span && t >= min && t <= max && h("div", { class: "today", style: "left:" + pct(t) + "%", title: "오늘" }))));
   });
   const glance = h("div", { class: "glance" },
@@ -1353,16 +1368,22 @@ function viewWbs() {
   const apply = () => { S.wbsQ = search.value; render(); const n = $("#wbs-q"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
   search.addEventListener("input", e => { if (!e.isComposing) apply(); });
   search.addEventListener("compositionend", apply);
-  const views = sh && h("div", { class: "seg", role: "group", "aria-label": "보기" }, [["all", "전체"], ["left", "남은 작업"], ["week", "이번 주"], ["late", "지연"], ["done", "완료"]].map(([k, label]) =>
+  const views = sh && h("div", { class: "seg", role: "group", "aria-label": "보기" }, [["all", "전체"], ["left", "남은 일"], ["late", "기한 지남"], ["done", "완료"]].map(([k, label]) =>
     h("button", { type: "button", "aria-pressed": String(view === k), text: label, onclick: () => { S.wbsView = k; render(); } })));
-  const top = sh ? wbsDash() : [S.sheetErr ? h("div", { class: "notice", text: S.sheetErr }) : !wbsSheetId() && db && S.loaded.docs ? h("div", { class: "notice", text: "문서 탭에 WBS 구글 시트 링크를 (제목에 「WBS」를 넣어) 등록하면, 시트 내용과 오늘 진척 · 이번 주 할 일이 여기에 자동으로 보입니다." }) : null, glance];
-  const tbl = panel(flat ? "작업 " + shown.length + "줄" + (who ? " · " + who : "") : "작업 분해 구조", h("div", { class: "wbs-tools" }, views, sh && search,
+  const tab = sh ? S.wbsTab || "now" : "plan", set = (k, v) => () => { S[k] = v; render(); };
+  const head = sh && h("div", { class: "ws-head" },
+    h("div", { class: "seg", role: "group", "aria-label": "WBS 화면" }, [["now", "지금 할 일"], ["plan", "일정표"], ["people", "사람별"]].map(([k, label]) => h("button", { type: "button", "aria-pressed": String(tab === k), text: label, onclick: set("wbsTab", k) }))),
+    tab !== "people" && h("div", { class: "chips", role: "group", "aria-label": "담당자" }, [["", "팀 전체"], ...wbsStats(sh.real, t).person.map(p => [p.name, p.name])].map(([k, label]) => h("button", { class: "chip", type: "button", "aria-pressed": String(who === k), text: label, onclick: set("wbsWho", k) }))));
+  if (tab === "now") return [head, ...wbsNow(who, t)];
+  if (tab === "people") return [head, wbsPeople(t)];
+  const top = sh ? [head] : [S.sheetErr ? h("div", { class: "notice", text: S.sheetErr }) : !wbsSheetId() && db && S.loaded.docs ? h("div", { class: "notice", text: "문서 탭에 WBS 구글 시트 링크를 (제목에 「WBS」를 넣어) 등록하면, 시트 내용과 오늘 진척 · 이번 주 할 일이 여기에 자동으로 보입니다." }) : null, glance];
+  const tbl = panel(flat ? (who ? who + " 님 작업 " : "작업 ") + shown.length + "개" : "일정표", h("div", { class: "wbs-tools" }, views, sh && search,
       !flat && h("div", { class: "seg", role: "group", "aria-label": "단계 접기" }, h("button", { type: "button", text: "모두 펼치기", onclick: () => foldAll(true) }), h("button", { type: "button", text: "모두 접기", onclick: () => foldAll(false) })),
       sh ? [h("button", { class: "btn reload", type: "button", title: "시트 원본 · " + fmtTime(sh.at) + "에 읽음 (5분마다 다시 읽어요)", text: S.sheetBusy ? "읽는 중…" : "다시 읽기", disabled: S.sheetBusy, onclick: () => loadSheet(true) }),
         h("a", { class: "btn primary", href: "https://docs.google.com/spreadsheets/d/" + sh.id + "/edit", target: "_blank", rel: "noopener", text: "시트에서 고치기" })]
         : editable() && h("button", { class: "btn primary", type: "button", text: "작업 추가", onclick: () => editTask() })),
     rows.length ? h("div", { class: "scroll" }, h("table", { class: "wbs" },
-      h("thead", null, h("tr", null, ["코드", "작업", "담당", "기간", "진행", "상태"].map(x => h("th", { text: x })),
+      h("thead", null, h("tr", null, ["작업", "담당", "기간", "상태"].map(x => h("th", { text: x })),
         h("th", null, h("div", { class: "gantt-head" }, ticks.map(k => h("span", { style: "left:" + k[0] + "%", text: k[1] })))))),
       h("tbody", null, rows)))
       : h("div", { class: "empty", text: flat ? "조건에 맞는 작업이 없습니다." : loadingOr("wbs", "작업을 추가하면 표와 일정 막대가 만들어집니다. 코드를 1, 1.1, 1.2처럼 적으면 단계별로 묶입니다.") }));
@@ -1911,7 +1932,7 @@ function notiTodo() { // WBS 시트에서 내가 맡은 줄 중 기한 지남 ·
   const me = meMember(), t = today();
   if (!S.sheet || !me) return [];
   return S.sheet.real.filter(r => ownersOf(r.owner).includes(me.name) && r.status !== "done" && r.status !== "hold" && r.end && r.end <= t).sort((a, b) => a.end.localeCompare(b.end))
-    .map(r => ({ late: r.end < t, ic: r.end < t ? "⏰" : "🎯", tt: r.code + " " + r.name, sb: r.end < t ? shortDate(r.end) + "까지였어요 · 기한 지남" : "오늘 마감", go: () => { S.wbsWho = me.name; S.wbsView = r.end < t ? "late" : "left"; location.hash = "wbs"; render(); } }));
+    .map(r => ({ late: r.end < t, ic: r.end < t ? "⏰" : "🎯", tt: r.code + " " + r.name, sb: r.end < t ? shortDate(r.end) + "까지였어요 · 기한 지남" : "오늘 마감", go: () => { S.wbsWho = me.name; S.wbsTab = "now"; location.hash = "wbs"; render(); } }));
 }
 function renderBell() {
   const btn = $("#noti-btn");
@@ -1934,7 +1955,7 @@ function drawNoti(feed, todo) {
   $("#noti").replaceChildren(...[
     h("div", { class: "noti-head" }, h("h2", { text: "알림" }), feed.some(x => x.at > seen) && h("button", { class: "lnk", type: "button", text: "모두 읽음", onclick: e => { e.stopPropagation(); S.notiSeenAt = Date.now(); renderBell(); } })),
     todo.length ? h("div", { class: "noti-sec" }, h("h3", { text: "오늘 챙길 내 작업 " + todo.length }), todo.slice(0, 3).map(x => item(x)),
-      more > 0 && item({ ic: "➕", tt: "WBS에서 " + more + "개 더 보기", go: () => { S.wbsWho = me.name; S.wbsView = "left"; location.hash = "wbs"; render(); } })) : null,
+      more > 0 && item({ ic: "➕", tt: "WBS에서 " + more + "개 더 보기", go: () => { S.wbsWho = me.name; S.wbsTab = "now"; location.hash = "wbs"; render(); } })) : null,
     h("div", { class: "noti-sec" }, h("h3", { text: "최근 7일 · 나에게 온 소식" }), feed.length ? feed.map(x => item(x, x.at > seen)) : h("div", { class: "noti-empty", text: "나에게 온 소식이 없어요." })),
     h("div", { class: "noti-foot", text: "나에게 맡겨진 업무 · 담당자 없이 내 파트로 온 요청 · 내 업무의 댓글과 상태 변경 · 내 WBS 마감" })].filter(Boolean));
 }
