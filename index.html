@@ -206,16 +206,17 @@ tr.phase .gantt .track{background:var(--line)}
 .dlv-head h3{font-family:var(--font-display);font-weight:400;font-size:24px;margin-bottom:6px}
 .dlv-head p{font-size:16px}.dlv-head p b{margin-left:10px;color:var(--crit)}.dlv-head p.muted{font-size:15px;margin-top:2px}
 .dlv{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
-.dlv li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+.dlv li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
 .dlv .no{font-family:var(--font-display);font-size:18px;line-height:1.5;color:var(--accent)}
 .dlv .nm{font-size:17.5px;font-weight:700;line-height:1.5;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dlv .st{font-size:13.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--crit-soft);color:var(--crit)}
 .dlv .is-ok .st{background:var(--good-soft);color:var(--good)}.dlv .is-part .st{background:var(--warn-soft);color:#7A4A0A}
 .dlv .why{font-size:15px;color:var(--muted)}
-.dlv .file{display:grid;grid-template-columns:minmax(0,300px) minmax(150px,1fr);gap:12px;align-items:center;margin-top:10px}
-.dlv .fn{font-size:15.5px;overflow-wrap:anywhere}
+.dlv .file{display:flex;flex-direction:column;gap:8px}
+.dlv .fn{font-size:16px;overflow-wrap:anywhere}
+.dlv .had{font-size:15px;font-weight:700;color:var(--accent);border-top:1px solid #DDE0CF;margin-top:14px;padding-top:12px}.dlv .had+.file{border-top:0;margin-top:0}
 .fmts{display:flex;flex-wrap:wrap;gap:8px}
-.dlv .add{height:38px;font-size:14.5px}
+.fmt.need.pick{border-style:solid;border-color:#C5CAAE}.fmt.need{border:1.5px dashed #7D8560;background:#fff;color:var(--accent);font-family:inherit;cursor:pointer}.fmt.need:hover{background:var(--accent-soft)}.fmt.need:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlv{border-top:0;display:flex;flex-direction:column;gap:12px}
 .dlv li{border:1.5px solid #C5CAAE;border-radius:14px;padding:14px 16px;background:#fff}
 .dlv .file{border-top:1px solid #DDE0CF;margin-top:10px;padding-top:10px}
@@ -236,7 +237,7 @@ tr.phase .gantt .track{background:var(--line)}
 .ftype.sm{width:52px;height:30px;padding:0;place-items:center;font:700 13px/1 var(--font-body);border-radius:7px}
 :is(.ftype,.fmt).t-pdf{background:#F8E1DD;color:#A33A2B}:is(.ftype,.fmt).t-link{background:#DDE8F5;color:#2C5C8F}:is(.ftype,.fmt).t-html,:is(.ftype,.fmt).t-htm{background:#F5EBD8;color:#8A5A12}
 :is(.ftype,.fmt).t-xlsx,:is(.ftype,.fmt).t-csv{background:#DDF0E2;color:#24704A}:is(.ftype,.fmt).t-md,:is(.ftype,.fmt).t-txt{background:#ECE6F5;color:#5B3F8C}
-@media (max-width:760px){.docs-main{padding:14px}.dcols{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:12px}.dnav{position:static;flex-direction:row;overflow-x:auto;margin:0 -14px;padding:2px 14px}.dnav button{flex:none}.dnav .lb{display:none}.dlv li{grid-template-columns:26px minmax(0,1fr) auto;gap:8px}.dlv .file{grid-template-columns:minmax(0,1fr);gap:6px}.fmt{padding:0 12px}.drow{gap:10px}}
+@media (max-width:760px){.docs-main{padding:14px}.dcols{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:12px}.dnav{position:static;flex-direction:row;overflow-x:auto;margin:0 -14px;padding:2px 14px}.dnav button{flex:none}.dnav .lb{display:none}.dlv li{grid-template-columns:26px minmax(0,1fr);gap:8px}.fmt{padding:0 12px}.drow{gap:10px}}
 .doc-detail dt{color:var(--muted);font-weight:700}.doc-detail dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .confirm{width:min(360px,92vw);padding:28px 24px 20px;text-align:center}
 .confirm-msg{font-size:17px;line-height:1.5;margin:0;font-weight:700;overflow-wrap:anywhere}
@@ -1135,14 +1136,14 @@ const DOC_KINDS = [["기획 · 명세서", ["수행계획서", "요구사항 명
 const docGroup = d => { const f = docFolder(d); return f === DOC_FINAL ? f : /발표/.test(d.title || d.fileName || "") ? "발표자료" : (DOC_KINDS.find(k => k[1].includes(f)) || [f])[0]; };
 const docGroupsUsed = () => { const u = [...new Set(S.docs.map(docGroup))].filter(k => k !== DOC_FINAL), ks = DOC_KINDS.map(k => k[0]); return [...ks.filter(k => u.includes(k)), ...u.filter(k => !ks.includes(k) && k !== "기타").sort(), ...u.filter(k => k === "기타")]; };
 function docFind(e) { S.docQ = e.target.value; const p = e.target.selectionStart; render(); const s = $(".dsearch"); if (s) { s.focus(); s.setSelectionRange(p, p); } }
-/* 최종 산출물: 과정 노션 「산출물 체크리스트」 15개 + 「산출물 안내」의 테스트 케이스. re = 제목으로 자동 연결, free = 원본 + PDF 짝이 필요 없는 것 */
+/* 최종 산출물: 과정 노션 「산출물 체크리스트」 15개 + 「산출물 안내」의 테스트 케이스. re = 제목으로 자동 연결, src = 원본으로 내는 파일 종류(없으면 「원본」), free = 원본 + PDF 짝 없이 이것 하나면 되는 것, many = 문서가 여러 개라 문서마다 짝이 필요한 것 */
 const DELIVER_DUE = "2027-01-22", DELIVER = [
-  { n: 1, name: "역할표 · 그라운드룰", re: /역할표|그라운드/ }, { n: 2, name: "수행계획서", re: /수행\s*계획서/ }, { n: 3, name: "요구사항 명세서", re: /요구사항\s*명세/ },
+  { n: 1, name: "역할표 · 그라운드룰", re: /역할표|그라운드/ }, { n: 2, name: "수행계획서", re: /수행\s*계획서/, src: "Word" }, { n: 3, name: "요구사항 명세서", re: /요구사항\s*명세/, src: "엑셀" },
   { n: 4, name: "인프라 구성도", re: /인프라.*(구성도|구조도)/ }, { n: 5, name: "클라우드 사용계획서", re: /클라우드|사용\s*(계획|신청)서/ },
-  { n: 6, name: "도메인별 기술 산출물", re: /DB 설계서|ERD|테이블 명세|흐름도|시스템 구성도|서비스 구성도/ }, { n: 7, name: "WBS · 스크럼 · 회의록", re: /WBS|스크럼|회의록/i },
-  { n: 8, name: "GitHub 주소 · README", re: /^GitHub|README/i, free: true }, { n: 9, name: "중간 발표자료", re: /중간\s*발표/ }, { n: 10, name: "최종 발표자료 (결과보고서)", re: /최종\s*발표|프로젝트\s*결과\s*보고서/ },
-  { n: 11, name: "시안 영상", re: /영상/, free: true }, { n: 12, name: "멘토링 일지", re: /멘토링/ }, { n: 13, name: "TIL 블로그 주소", re: /TIL|블로그/i, free: true },
-  { n: 14, name: "기능명세서", re: /기능\s*명세/ }, { n: 15, name: "API 명세서", re: /API\s*명세/ }, { n: 16, name: "테스트 케이스", re: /테스트\s*케이스/ }];
+  { n: 6, name: "도메인별 기술 산출물", re: /DB 설계서|ERD|테이블 명세|흐름도|시스템 구성도|서비스 구성도/, many: true }, { n: 7, name: "WBS · 스크럼 · 회의록", re: /WBS|스크럼|회의록/i, src: "엑셀", many: true },
+  { n: 8, name: "GitHub 주소 · README", re: /^GitHub|README/i, free: "링크" }, { n: 9, name: "중간 발표자료", re: /중간\s*발표/, src: "PPT" }, { n: 10, name: "최종 발표자료 (결과보고서)", re: /최종\s*발표|프로젝트\s*결과\s*보고서/, src: "PPT" },
+  { n: 11, name: "시안 영상", re: /영상/, free: "영상" }, { n: 12, name: "멘토링 일지", re: /멘토링/ }, { n: 13, name: "TIL 블로그 주소", re: /TIL|블로그/i, free: "링크" },
+  { n: 14, name: "기능명세서", re: /기능\s*명세/, src: "엑셀" }, { n: 15, name: "API 명세서", re: /API\s*명세/, src: "엑셀" }, { n: 16, name: "테스트 케이스", re: /테스트\s*케이스/, src: "엑셀" }];
 const deliverOf = d => +d.item || (DELIVER.find(x => x.re.test(d.title || d.fileName || "")) || {}).n || 0;
 const docAt = d => d.updatedAt || d.createdAt || 0, docWho = d => (d.updatedAt && d.updatedBy) || d.by || "";
 const docName = d => { const t = d.title || d.fileName || "제목 없음"; return t === d.fileName ? t.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ") : t; }; // 파일 이름 그대로인 제목은 확장자 · 밑줄을 빼고 보인다
@@ -1165,30 +1166,37 @@ function docGroups(ds) { // 「01 수행계획서 (PDF)」「01 수행계획서 
   for (const d of ds.slice().sort((a, b) => (a.title || "").localeCompare(b.title || "", "ko"))) { const k = (/^\d+/.exec(d.title || "") || [])[0] || d.id; g.has(k) ? g.get(k).push(d) : g.set(k, [d]); }
   return [...g.values()];
 }
-function deliverState(x) { // 준비됨 = 제출 폴더(또는 직접 고른 것)에 있고, 문서마다 PDF와 원본 파일이 다 있음
-  const mine = S.docs.filter(d => (d.item || docFolder(d) === DOC_FINAL) && deliverOf(d) === x.n && docUrl(d));
-  if (mine.length) {
-    const lack = new Set();
-    if (!x.free) for (const ds of docGroups(mine)) { const e = ds.map(docExt); if (!e.includes("pdf")) lack.add("PDF"); if (!e.some(v => v !== "pdf" && v !== "link")) lack.add("원본 파일"); }
-    return { ds: mine, st: lack.size ? "part" : "ok", why: lack.size ? [...lack].join("와 ") + (lack.has("원본 파일") ? "이" : "가") + " 더 필요해요" : "" };
-  }
-  const near = S.docs.filter(d => !d.item && docFolder(d) !== DOC_FINAL && deliverOf(d) === x.n && docUrl(d)).sort((a, b) => docAt(b) - docAt(a)), f = near.length && docGroup(near[0]);
-  return near.length ? { ds: near.filter(d => docGroup(d) === f), st: "part", why: "「" + f + "」에 있어요. 제출용은 아직 안 정했어요" } : { ds: [], st: "none", why: "" };
+function deliverLack(x, ds) { // 원본과 PDF 가운데 없는 것. 구글 문서 · 시트는 고칠 수 있는 원본으로 본다
+  if (x.free) return ds.length ? [] : [x.free];
+  // shortcut: 드라이브 폴더 안은 볼 수 없어 원본과 PDF가 다 있는 것으로 본다, 안까지 확인해야 하면 파일을 허브에 직접 올리게 바꾼다
+  if (ds.some(d => /drive\.google\.com\/drive\/.*folders/.test(d.link || ""))) return [];
+  const pdf = ds.some(d => docExt(d) === "pdf"), src = ds.some(d => docExt(d) === "link" ? /docs\.google\.com/.test(d.link) : docExt(d) !== "pdf");
+  return [!src && (x.src || "원본"), !pdf && "PDF"].filter(Boolean);
+}
+function deliverState(x) { // 준비됨 = 제출 폴더(또는 직접 고른 것)에 있고 빠진 파일이 없음. near = 다른 폴더에 이미 올라온 후보
+  const all = S.docs.filter(d => deliverOf(d) === x.n && docUrl(d)), isMine = d => d.item || docFolder(d) === DOC_FINAL, mine = all.filter(isMine);
+  const rows = docGroups(mine).map(ds => ({ ds, lack: x.many ? deliverLack(x, ds) : [] }));
+  if (!rows.length) rows.push({ ds: [], lack: deliverLack(x, []) }); else if (!x.many) rows[rows.length - 1].lack = deliverLack(x, mine);
+  const lack = [...new Set(rows.flatMap(r => r.lack))], near = lack.length ? all.filter(d => !isMine(d)).sort((a, b) => docAt(b) - docAt(a)) : [];
+  return { rows, near, st: !lack.length ? "ok" : all.length ? "part" : "none", label: !lack.length ? "준비됨" : mine.length ? lack.join(" · ") + " 필요" : near.length ? "제출용 고르기" : "없음" };
 }
 function deliverList() {
   const all = DELIVER.map(x => ({ ...x, ...deliverState(x) })), ok = all.filter(x => x.st === "ok").length, left = dayDiff(today(), DELIVER_DUE);
-  const fmts = ds => h("span", { class: "fmts" }, ds.slice().sort((a, b) => (docExt(b) === "pdf") - (docExt(a) === "pdf")).map(d => h("a", { class: "fmt t-" + docExt(d), href: docUrl(d), target: "_blank", rel: "noopener", title: d.title || null, "aria-label": docName(d) + " " + openLabel(d), text: docKind(d) })));
   const short = d => docName(d).replace(/^\d+\s*/, "").replace(/\s*\([^)]*\)$/, "").replace(/\s*제출본$/, "");
+  const open = d => h("a", { class: "fmt t-" + docExt(d), href: docUrl(d), target: "_blank", rel: "noopener", title: d.title || null, "aria-label": docName(d) + " " + openLabel(d), text: docKind(d) });
+  const need = (x, ds, k) => editable() ? h("button", { class: "fmt need", type: "button", "aria-label": (ds[0] ? short(ds[0]) : x.name) + " " + k + " 올리기", text: "+ " + k + " 올리기",
+    onclick: () => docForm(null, { category: DOC_FINAL, item: String(x.n), title: ds[0] ? docName(ds[0]).replace(/\s*\([^)]*\)$/, "") + " (" + k + ")" : "" }) }) : h("span", { class: "why", text: k + " 없음" }); // 앞 번호까지 같은 제목을 채워 같은 문서로 묶이게 한다
   return [h("div", { class: "dlv-head" }, h("h3", { text: "최종 산출물" }), h("p", null, "1월 22일(금) 18:00까지", h("b", { text: left > 0 ? left + "일 남음" : left === 0 ? "오늘 마감" : "마감 지남" })),
-      h("p", { class: "muted", text: "문서마다 원본 파일과 PDF를 함께 냅니다. " + all.length + "개 가운데 " + ok + "개가 준비됐어요." }),
+      h("p", { class: "muted", text: all.length + "개 가운데 " + ok + "개가 준비됐어요. 문서마다 원본(Word · 엑셀 · PPT · 구글 시트처럼 고칠 수 있는 파일)과 PDF를 함께 냅니다. 점선 버튼이 아직 없는 파일이에요." }),
       S.docs.some(d => docFolder(d) === DOC_FINAL) && h("button", { class: "ws-link", type: "button", text: "올린 제출 파일 고치기", onclick: () => { S.docCat = DOC_FINAL; render(); scrollTo(0, 0); } })),
     h("ol", { class: "dlv" }, all.map(x => h("li", { class: "is-" + x.st },
       h("span", { class: "no", text: x.n }),
-      h("div", { class: "bd" }, h("div", { class: "nm" }, x.name, h("span", { class: "st", text: { ok: "준비됨", part: "더 필요", none: "없음" }[x.st] })),
-        x.why && h("div", { class: "why", text: x.why }),
-        docGroups(x.ds).map(ds => h("div", { class: "file" }, h("span", { class: "fn", text: short(ds[0]) }), fmts(ds))),
-        x.n === 7 && h("div", { class: "file" }, h("span", { class: "fn", text: "스크럼 · 회의록" }), h("span", { class: "fmts" }, h("a", { class: "fmt", href: "#meetings", text: "회의록 탭" })))),
-      editable() && x.st !== "ok" && h("button", { class: "btn add", type: "button", "aria-label": x.name + " 올리기", text: "올리기", onclick: () => docForm(null, { category: DOC_FINAL, item: String(x.n) }) }))))];
+      h("div", { class: "bd" }, h("div", { class: "nm" }, x.name, h("span", { class: "st", text: x.label })),
+        x.rows.map(r => h("div", { class: "file" }, r.ds[0] && h("span", { class: "fn", text: short(r.ds[0]) }),
+          h("span", { class: "fmts" }, r.ds.slice().sort((a, b) => (docExt(b) === "pdf") - (docExt(a) === "pdf")).map(open), r.lack.map(k => need(x, r.ds, k))))),
+        x.n === 7 && h("div", { class: "file" }, h("span", { class: "fn", text: "스크럼 · 회의록" }), h("span", { class: "fmts" }, h("a", { class: "fmt", href: "#meetings", text: "회의록 탭" }))),
+        x.near.length > 0 && [h("div", { class: "had", text: "다른 폴더에 이미 올라온 문서" }), x.near.map(d => h("div", { class: "file" }, h("span", { class: "fn", text: docName(d) }),
+          h("span", { class: "fmts" }, open(d), editable() && h("button", { class: "fmt need pick", type: "button", "aria-label": docName(d) + " 제출용으로 쓰기", text: "제출용으로 쓰기", onclick: () => docForm({ ...d, item: String(x.n) }) }))))]))))];
 }
 function viewDocs() {
   const q = (S.docQ || "").trim().toLowerCase(), all = docGroupsUsed();
