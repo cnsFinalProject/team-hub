@@ -212,7 +212,7 @@ tr.phase .gantt .track{background:var(--line)}
 .dlv .st{font-size:13.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--crit-soft);color:var(--crit)}
 .dlv .is-ok .st{background:var(--good-soft);color:var(--good)}.dlv .is-part .st{background:var(--warn-soft);color:#7A4A0A}
 .dlv .why{font-size:15px;color:var(--muted)}
-.dlv .file{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}
+.dlv .file{display:grid;grid-template-columns:minmax(0,300px) minmax(150px,1fr);gap:12px;align-items:center;margin-top:10px}
 .dlv .fn{font-size:15.5px;overflow-wrap:anywhere}
 .fmts{display:flex;flex-wrap:wrap;gap:8px}
 .dlv .add{height:38px;font-size:14.5px}
@@ -222,7 +222,7 @@ tr.phase .gantt .track{background:var(--line)}
 .dbody .drow{border:1.5px solid #C5CAAE;border-radius:14px;padding:14px 16px;margin-top:10px;background:#fff}
 .dnav .lb{font-size:14px;font-weight:700;color:var(--muted);padding:18px 14px 4px}
 .dnav .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--crit);margin-left:7px;vertical-align:top}
-.fmt{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:11px;font-size:15px;font-weight:700;text-decoration:none;background:var(--accent-soft);color:var(--accent)}
+.fmt{display:inline-flex;white-space:nowrap;align-items:center;height:38px;padding:0 16px;border-radius:11px;font-size:15px;font-weight:700;text-decoration:none;background:var(--accent-soft);color:var(--accent)}
 .fmt:hover{text-decoration:underline}
 .drow{display:grid;grid-template-columns:52px minmax(0,1fr) 40px;gap:14px;align-items:center;min-height:70px;padding:10px 0;border-bottom:1px solid var(--line)}
 .drow:hover{background:var(--sunken)}
@@ -1131,7 +1131,7 @@ const DOC_FINAL = "제출용 산출물"; // 지금 기준이 되는 문서 폴�
 const docFolder = d => d.category === "ERD" ? "DB" : d.category || "기타"; // 옛 「ERD」 폴더는 「DB」로 합침
 const docFolders = () => [...new Set([DOC_FINAL, ...DOC_CATS.filter(c => c !== "기타"), ...S.docs.map(docFolder).filter(c => !DOC_CATS.includes(c)).sort(), "기타"])];
 // 종류 = 화면에서 폴더를 묶어 보이는 이름. 저장된 폴더 값은 그대로 두고, 여기 없는 새 폴더는 제 이름으로 보인다
-const DOC_KINDS = [["기획 · 명세서", ["수행계획서", "요구사항 명세서", "기능명세서", "ADMIN"]], ["API", ["API 명세서"]], ["DB", ["DB", "테이블 명세서"]], ["설계도 · 인프라", ["설계 자료", "AWS 인프라"]], ["테스트", ["QA"]], ["발표자료", []]];
+const DOC_KINDS = [["기획 · 명세서", ["수행계획서", "요구사항 명세서", "기능명세서", "ADMIN"]], ["API", ["API 명세서"]], ["DB", ["DB", "테이블 명세서"]], ["설계도 · 인프라", ["설계 자료", "AWS 인프라", "AWS 인프라 구조도"]], ["테스트", ["QA"]], ["발표자료", []]];
 const docGroup = d => { const f = docFolder(d); return f === DOC_FINAL ? f : /발표/.test(d.title || d.fileName || "") ? "발표자료" : (DOC_KINDS.find(k => k[1].includes(f)) || [f])[0]; };
 const docGroupsUsed = () => { const u = [...new Set(S.docs.map(docGroup))].filter(k => k !== DOC_FINAL), ks = DOC_KINDS.map(k => k[0]); return [...ks.filter(k => u.includes(k)), ...u.filter(k => !ks.includes(k) && k !== "기타").sort(), ...u.filter(k => k === "기타")]; };
 function docFind(e) { S.docQ = e.target.value; const p = e.target.selectionStart; render(); const s = $(".dsearch"); if (s) { s.focus(); s.setSelectionRange(p, p); } }
